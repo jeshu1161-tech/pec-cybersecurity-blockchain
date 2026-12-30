@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cybersecurity &amp; Blockchain Domain | Prathyusha Engineering College</title>
+  <meta name="description" content="Official Hackathon Domain for Cybersecurity & Blockchain at Prathyusha Engineering College (An Autonomous Institution). Learn. Build. Defend. Register to join and earn 10 Internal Marks." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="cyber-grid-bg"></div>
+  <div class="ambient-glow ambient-glow--cyan"></div>
+  <div class="ambient-glow ambient-glow--emerald"></div>
+
+  <!-- Top Cyber HUD Status Bar -->
+  <div class="hud-bar">
+    <span><span class="hud-dot"></span> DOMAIN STATUS: <strong>REGISTRATIONS OPEN</strong></span>
+    <span>// PRATHYUSHA ENGINEERING COLLEGE (AUTONOMOUS)</span>
+    <span>// BONUS: <strong>10 INTERNAL MARKS</strong> FOR HACKATHON ATTENDEES</span>
+  </div>
+
+  <!-- Sticky Glassmorphic Navbar -->
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <div class="brand__icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <rect x="9" y="10" width="6" height="5" rx="1"/>
+            <path d="M10 10V8a2 2 0 1 1 4 0v2"/>
+          </svg>
+        </div>
+        <div class="brand__text">
+          <span class="brand__title">Cyber Security &amp; Block Chain</span>
+          <span class="brand__sub">PEC HACKATHON DOMAIN</span>
+        </div>
+      </a>
+
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#why-domain">Why This Domain</a></li>
+        <li><a href="#tracks">Tracks &amp; Skills</a></li>
+        <li><a href="#benefits">Benefits &amp; 10 Marks</a></li>
+        <li><a href="#roadmap">Roadmap</a></li>
+        <li><a href="#poster">Official Poster</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="#faq" class="btn btn--secondary btn--sm">FAQ</a>
+        <a href="register.html" class="btn btn--primary btn--sm">Register Now →</a>
+        <button class="mobile-toggle" id="mobile-toggle" aria-label="Toggle navigation">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <canvas id="hero-canvas"></canvas>
+    <div class="container hero__grid">
+      <div class="hero__content">
+        <div class="hero__college">
+          <span class="pill pill--amber">ESTD. 2001</span>
+          <span><strong>Prathyusha Engineering College</strong> • An Autonomous Institution</span>
+        </div>
+
+        <h1 class="hero__title">
+          <span class="gradient-text">Cybersecurity</span><br />
+          &amp; <span class="gradient-text-amber">Blockchain</span>
+        </h1>
+
+        <p class="hero__tagline">
+          <span>&gt;_</span> Learn. Build. Defend.
+        </p>
+
+        <p class="hero__desc">
+          Build bold ideas. Make them secure. Shape what comes next. Join PEC's official Hackathon Domain to master offensive &amp; defensive security, smart contracts, and decentralized systems through real-world team challenges.
+        </p>
+
+        <div class="hero__cta">
+          <a href="register.html" class="btn btn--primary btn--lg">
+            Join the Domain Now
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+          <a href="#tracks" class="btn btn--secondary btn--lg">Explore Tracks &amp; Benefits</a>
+        </div>
+
+        <div class="hero__stats">
+          <div class="stat-chip">
+            <div class="stat-chip__val stat-chip__val--amber">10 Marks</div>
+            <div class="stat-chip__label">Internal Bonus for Attendees</div>
+          </div>
+          <div class="stat-chip">
+            <div class="stat-chip__val">2 Core Tracks</div>
+            <div class="stat-chip__label">Cyber Defense + Web3</div>
+          </div>
+          <div class="stat-chip">
+            <div class="stat-chip__val">100% Practical</div>
+            <div class="stat-chip__label">Labs, CTFs &amp; Prototypes</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__visual">
+        <div class="hero__img-frame">
+          <img src="assets/hero-cyber-blockchain.jpg" alt="Cybersecurity Shield and Blockchain Network 3D Illustration" />
+        </div>
+        <div class="hero__floating-card">
+          <div>
+            <strong>10 Internal Marks Guaranteed</strong>
+            <span>Awarded to registered domain students who attend the hackathon</span>
+          </div>
+          <a href="register.html" class="btn btn--amber btn--sm">Claim Spot</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Highlights Strip -->
+  <div class="highlights-strip">
+    <div class="container highlights-strip__inner">
+      <div class="highlights-strip__item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+        LEARN REAL-WORLD SKILLS
+      </div>
+      <div class="highlights-strip__item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+        TEAM UP WITH INNOVATORS
+      </div>
+      <div class="highlights-strip__item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+        CREATE DEPLOYABLE PROJECTS
+      </div>
+      <div class="highlights-strip__item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+        GROW YOUR PORTFOLIO
+      </div>
+    </div>
+  </div>
+
+  <!-- Quote Banner -->
+  <section class="section" style="padding-bottom: 24px;">
+    <div class="container">
+      <div class="quote-banner">
+        <blockquote>“Security is not an afterthought. It’s how great ideas earn trust.”</blockquote>
+        <cite>— PEC CYBERSECURITY &amp; BLOCKCHAIN HACKATHON DOMAIN</cite>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why This Domain? (Expanded from Poster) -->
+  <section class="section" id="why-domain">
+    <div class="container">
+      <div class="section__header">
+        <span class="pill pill--cyan">WHY THIS DOMAIN?</span>
+        <h2 class="section__title">Three Pillars That Power Every Modern Builder</h2>
+        <p class="section__subtitle">
+          Whether you want to hunt vulnerabilities, architect tamper-proof smart contracts, or build secure full-stack apps, this domain bridges classroom theory and real-world engineering.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <div class="card__icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <h3>1. Protect What Matters</h3>
+          <p>Understand how attackers think and how defenders keep apps, APIs, cloud data, and digital identities safe from real threats.</p>
+          <ul class="card__list">
+            <li>Web &amp; API vulnerability testing (OWASP Top 10)</li>
+            <li>Network packet analysis &amp; threat detection</li>
+            <li>Authentication, encryption &amp; zero-trust basics</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card__icon card__icon--emerald">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="7" width="6" height="6" rx="1"/>
+              <rect x="16" y="7" width="6" height="6" rx="1"/>
+              <rect x="9" y="15" width="6" height="6" rx="1"/>
+              <path d="M8 10h8M12 10v5"/>
+            </svg>
+          </div>
+          <h3>2. Build Trusted Futures</h3>
+          <p>Explore how blockchain, cryptographic ledgers, and smart contracts eliminate single points of failure and create verifiable trust.</p>
+          <ul class="card__list">
+            <li>Solidity smart contract development &amp; auditing</li>
+            <li>Decentralized Apps (dApps) &amp; Web3 wallet integration</li>
+            <li>Digital identity, tamper-proof records &amp; IPFS</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card__icon card__icon--amber">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+            </svg>
+          </div>
+          <h3>3. Turn Ideas Into Impact</h3>
+          <p>Learn by solving real problem statements, collaborating in multidisciplinary teams, and pitching working prototypes at hackathons.</p>
+          <ul class="card__list">
+            <li>Hands-on Capture The Flag (CTF) mini-challenges</li>
+            <li>Team ideation, rapid prototyping &amp; demo pitching</li>
+            <li>Build portfolio-grade GitHub projects</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Tracks & Skills (Interactive Tabs) -->
+  <section class="section section--alt" id="tracks">
+    <div class="container">
+      <div class="section__header">
+        <span class="pill pill--emerald">CURRICULUM &amp; TECH STACK</span>
+        <h2 class="section__title">What You Will Learn &amp; Build</h2>
+        <p class="section__subtitle">
+          Switch between tracks below to see the exact skills, industry tools, and hackathon project ideas you'll work on inside the domain.
+        </p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-cyber" role="tab">🛡️ Cybersecurity &amp; Ethical Hacking</button>
+        <button class="tab-btn" data-tab="tab-blockchain" role="tab">⛓️ Blockchain &amp; Web3 Engineering</button>
+        <button class="tab-btn" data-tab="tab-combined" role="tab">⚡ Combined Hackathon Projects</button>
+      </div>
+
+      <!-- Tab 1: Cybersecurity -->
+      <div class="tab-panel active" id="tab-cyber">
+        <div>
+          <span class="pill pill--cyan" style="margin-bottom: 14px;">TRACK 01 // OFFENSIVE &amp; DEFENSIVE SECURITY</span>
+          <h3 style="font-size: 1.85rem; margin-bottom: 14px;">Master How Systems Break — And How to Secure Them</h3>
+          <p style="color: var(--text-secondary); margin-bottom: 18px;">
+            Go beyond textbook definitions. Practice scanning networks, intercepting HTTP traffic, identifying SQLi/XSS flaws, and hardening web applications against real-world exploits.
+          </p>
+          <ul class="card__list">
+            <li><strong>Linux &amp; Networking Foundations:</strong> TCP/IP, DNS, firewalls, and terminal mastery.</li>
+            <li><strong>Web App Security:</strong> Burp Suite interception, OWASP Top 10, JWT &amp; session security.</li>
+            <li><strong>Cryptography &amp; Forensics:</strong> Hashing, AES/RSA, steganography, and log analysis.</li>
+            <li><strong>CTF Readiness:</strong> Timed Jeopardy-style challenges to sharpen problem-solving speed.</li>
+          </ul>
+          <div class="tool-tags">
+            <span class="tool-tag">Kali Linux</span>
+            <span class="tool-tag">Burp Suite</span>
+            <span class="tool-tag">Wireshark</span>
+            <span class="tool-tag">Nmap</span>
+            <span class="tool-tag">OWASP ZAP</span>
+            <span class="tool-tag">Python Security</span>
+          </div>
+        </div>
+        <div class="track-visual">
+          <img src="assets/cyber-track.jpg" alt="Cybersecurity Defense and Ethical Hacking Lab" />
+        </div>
+      </div>
+
+      <!-- Tab 2: Blockchain -->
+      <div class="tab-panel" id="tab-blockchain">
+        <div>
+          <span class="pill pill--emerald" style="margin-bottom: 14px;">TRACK 02 // DECENTRALIZED SYSTEMS &amp; SMART CONTRACTS</span>
+          <h3 style="font-size: 1.85rem; margin-bottom: 14px;">Architect Transparent, Tamper-Proof Applications</h3>
+          <p style="color: var(--text-secondary); margin-bottom: 18px;">
+            Learn how distributed ledgers achieve consensus without central authorities, write and test Solidity smart contracts, and connect them to sleek web frontends.
+          </p>
+          <ul class="card__list">
+            <li><strong>Blockchain Core:</strong> Merkle trees, consensus mechanisms, gas optimization, and wallets.</li>
+            <li><strong>Smart Contracts:</strong> Writing, compiling, and deploying Solidity contracts on testnets.</li>
+            <li><strong>Smart Contract Security:</strong> Preventing reentrancy, overflow, and access-control bugs.</li>
+            <li><strong>Full-Stack dApps:</strong> Connecting React/JS frontends via Ethers.js and IPFS storage.</li>
+          </ul>
+          <div class="tool-tags">
+            <span class="tool-tag">Solidity</span>
+            <span class="tool-tag">Hardhat</span>
+            <span class="tool-tag">Remix IDE</span>
+            <span class="tool-tag">Ethers.js</span>
+            <span class="tool-tag">MetaMask</span>
+            <span class="tool-tag">IPFS</span>
+          </div>
+        </div>
+        <div class="track-visual">
+          <img src="assets/blockchain-track.jpg" alt="Blockchain Smart Contracts and Web3 Architecture" />
+        </div>
+      </div>
+
+      <!-- Tab 3: Combined Projects -->
+      <div class="tab-panel" id="tab-combined">
+        <div>
+          <span class="pill pill--amber" style="margin-bottom: 14px;">TRACK 03 // WINNING HACKATHON BLUEPRINTS</span>
+          <h3 style="font-size: 1.85rem; margin-bottom: 14px;">Where Cybersecurity Meets Blockchain</h3>
+          <p style="color: var(--text-secondary); margin-bottom: 18px;">
+            The strongest hackathon teams combine security rigor with decentralized trust. Here are real problem statements your squad can build and ship:
+          </p>
+          <ul class="card__list">
+            <li><strong>Tamper-Proof Academic Credentials:</strong> Blockchain-verified college certificates with instant QR verification.</li>
+            <li><strong>Decentralized Threat Intelligence:</strong> Crowdsourced phishing/malware URL registry with on-chain reputation.</li>
+            <li><strong>Zero-Knowledge Campus Voting:</strong> Anonymous, auditable student elections using cryptographic proofs.</li>
+            <li><strong>Smart Contract Vulnerability Scanner:</strong> Automated static analyzer that flags risky Solidity patterns before deployment.</li>
+          </ul>
+          <div class="tool-tags">
+            <span class="tool-tag">SIEM + Web3</span>
+            <span class="tool-tag">ZK Proofs</span>
+            <span class="tool-tag">DIDs</span>
+            <span class="tool-tag">Security Auditing</span>
+          </div>
+        </div>
+        <div class="track-visual">
+          <img src="assets/hero-cyber-blockchain.jpg" alt="Combined Cybersecurity and Blockchain Solutions" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Benefits Section -->
+  <section class="section" id="benefits">
+    <div class="container">
+      <div class="section__header section__header--center">
+        <span class="pill pill--amber">STUDENT BENEFITS</span>
+        <h2 class="section__title">Why Every PEC Student Should Join</h2>
+        <p class="section__subtitle">
+          Joining the Cybersecurity &amp; Blockchain domain gives you both immediate academic rewards and long-term career leverage.
+        </p>
+      </div>
+
+      <!-- Highlighted 10 Internal Marks Banner -->
+      <div class="marks-spotlight">
+        <div class="marks-spotlight__badge">
+          <span>10</span>
+          <span>MARKS</span>
+        </div>
+        <div>
+          <span class="pill pill--amber" style="margin-bottom: 8px;">OFFICIAL ACADEMIC INCENTIVE</span>
+          <h3 style="font-size: 1.55rem; margin-bottom: 6px;">10 Internal Marks for Domain Hackathon Attendees</h3>
+          <p style="color: var(--text-secondary); margin: 0;">
+            Registered domain students who actively participate and attend the college hackathon receive <strong>10 Internal Marks</strong> — rewarding your hands-on innovation, teamwork, and technical curiosity.
+          </p>
+        </div>
+        <a href="register.html" class="btn btn--amber">Register &amp; Qualify →</a>
+      </div>
+
+      <!-- 6 Detailed Benefit Cards -->
+      <div class="grid-3">
+        <div class="card">
+          <div class="card__icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          </div>
+          <h3>Real-World Practical Skills</h3>
+          <p>Move beyond slides and theory. Get guided experience with Linux, network analysis, web exploitation, and smart contract coding used by industry engineers.</p>
+        </div>
+
+        <div class="card">
+          <div class="card__icon card__icon--emerald">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>Team Up &amp; Network</h3>
+          <p>Meet motivated peers across CSE, IT, AIDS, Cyber Security, and ECE. Form balanced hackathon squads with coders, designers, and presenters.</p>
+        </div>
+
+        <div class="card">
+          <div class="card__icon card__icon--amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <h3>Build Live Projects</h3>
+          <p>Turn rough ideas into deployed working demos. Every hackathon sprint ends with a tangible security tool or decentralized app you can showcase.</p>
+        </div>
+
+        <div class="card">
+          <div class="card__icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <h3>Grow Your Portfolio</h3>
+          <p>Stand out in placements and internships with clean GitHub repositories, live project links, architecture diagrams, and documented hackathon builds.</p>
+        </div>
+
+        <div class="card">
+          <div class="card__icon card__icon--emerald">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+          </div>
+          <h3>National Hackathon Prep</h3>
+          <p>Use our college domain as your launchpad for Smart India Hackathon (SIH), ETHIndia, and national CTF competitions with mentor feedback.</p>
+        </div>
+
+        <div class="card">
+          <div class="card__icon card__icon--amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </div>
+          <h3>Beginner-Friendly Mentorship</h3>
+          <p>No prior hacking or blockchain experience required! Senior mentors and domain coordinators guide you from zero to your first working prototype.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Roadmap Section -->
+  <section class="section section--alt" id="roadmap">
+    <div class="container">
+      <div class="section__header">
+        <span class="pill pill--cyan">HOW IT WORKS</span>
+        <h2 class="section__title">Your Journey From Registration to Hackathon</h2>
+        <p class="section__subtitle">Four clear milestones from signing up today to building on hackathon day.</p>
+      </div>
+
+      <div class="roadmap">
+        <div class="roadmap-step">
+          <div class="roadmap-step__num">STEP 01 // JOIN</div>
+          <h3>Register Online</h3>
+          <p>Fill out the quick student registration form with your department, year, and preferred track to receive your Domain Pass ID.</p>
+        </div>
+        <div class="roadmap-step">
+          <div class="roadmap-step__num">STEP 02 // LEARN</div>
+          <h3>Workshops &amp; Labs</h3>
+          <p>Attend interactive domain sessions covering Web Security, CTFs, Solidity Smart Contracts, and Git collaboration.</p>
+        </div>
+        <div class="roadmap-step">
+          <div class="roadmap-step__num">STEP 03 // TEAM UP</div>
+          <h3>Form Your Squad</h3>
+          <p>Match with teammates, pick a real-world problem statement, and design your security or blockchain architecture.</p>
+        </div>
+        <div class="roadmap-step">
+          <div class="roadmap-step__num">STEP 04 // DEFEND &amp; WIN</div>
+          <h3>Hackathon &amp; 10 Marks</h3>
+          <p>Build, present your live prototype to judges, grow your portfolio, and earn your 10 Internal Marks.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Official Poster Showcase -->
+  <section class="section" id="poster">
+    <div class="container">
+      <div class="poster-showcase">
+        <div class="poster-frame">
+          <img src="assets/poster.jpg" alt="Prathyusha Engineering College Official Cybersecurity & Blockchain Domain Poster" />
+        </div>
+        <div>
+          <span class="pill pill--amber" style="margin-bottom: 14px;">OFFICIAL COLLEGE POSTER</span>
+          <h2 class="section__title" style="margin-top: 4px;">Prathyusha Engineering College Hackathon Domain</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 20px;">
+            Launched for curious minds and bold builders across campus. Everything from our official poster — <strong>Learn. Build. Defend.</strong> and the <strong>10 Internal Marks</strong> incentive — is now open for online registration.
+          </p>
+          <ul class="card__list" style="margin-bottom: 28px;">
+            <li>Open to all interested students at Prathyusha Engineering College</li>
+            <li>Zero registration fee — bring curiosity, creativity &amp; cyber resilience</li>
+            <li>Instant digital Domain Pass ID upon registration</li>
+          </ul>
+          <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+            <a href="register.html" class="btn btn--primary">Register Your Interest →</a>
+            <a href="assets/poster.jpg" download="PEC-Cybersecurity-Blockchain-Poster.jpg" class="btn btn--secondary">Download Poster</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section class="section section--alt" id="faq">
+    <div class="container">
+      <div class="section__header section__header--center">
+        <span class="pill pill--cyan">FREQUENTLY ASKED QUESTIONS</span>
+        <h2 class="section__title">Got Questions? We've Got Answers.</h2>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button class="faq-question">
+            Who can register for the Cybersecurity &amp; Blockchain domain?
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer">
+            Any student from Prathyusha Engineering College (1st, 2nd, 3rd, or 4th year across any engineering department) who is curious about security, ethical hacking, or blockchain technology can join!
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            Do I need prior experience in hacking or blockchain?
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer">
+            Not at all! Beginners are completely welcome. We start with fundamentals and run hands-on workshops before the hackathon so everyone can contribute meaningfully to a team.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            How do the 10 Internal Marks work?
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer">
+            As stated on our official domain poster, registered domain students who actively attend and participate in the hackathon are eligible for 10 Internal Marks. Make sure you register with your accurate College Register Number!
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            Can I join if I don't have a hackathon team yet?
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer">
+            Yes! Register individually on our registration page. During our domain onboarding and ideation sessions, coordinators will help you match with teammates who complement your skills.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="section">
+    <div class="container">
+      <div class="cta-box">
+        <span class="pill pill--emerald" style="margin-bottom: 16px;">CURIOSITY • CREATIVITY • CYBER RESILIENCE</span>
+        <h2>Ready to Learn, Build &amp; Defend?</h2>
+        <p>
+          Lock in your spot in the Prathyusha Engineering College Cybersecurity &amp; Blockchain Hackathon Domain today and take the first step toward your 10 Internal Marks.
+        </p>
+        <a href="register.html" class="btn btn--primary btn--lg">Proceed to Registration Page →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>
+        <strong>Prathyusha Engineering College</strong> (An Autonomous Institution • Estd. 2001)<br />
+        <span style="font-size: 0.85rem; color: var(--text-secondary);">College Hackathon Domain — Cybersecurity &amp; Blockchain</span>
+      </div>
+      <div class="footer__values">
+        Curiosity • Creativity • Cyber Resilience
+      </div>
+      <div>
+        <a href="register.html" class="btn btn--secondary btn--sm">Student Registration</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
