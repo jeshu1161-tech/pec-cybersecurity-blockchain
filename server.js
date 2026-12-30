@@ -24,7 +24,7 @@ let dbConnected = false;
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Helper for local JSON fallback when MongoDB daemon/Atlas is not yet reachable
 function readFallback() {
