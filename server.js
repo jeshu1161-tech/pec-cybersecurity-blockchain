@@ -7,6 +7,7 @@ try {
 } catch {}
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
@@ -151,8 +152,66 @@ app.post('/api/registrations', async (req, res) => {
   }
 });
 
-// Get all registered students
-app.get('/api/registrations', async (req, res) => {
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'pec_admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'CyberPEC@2026';
+const ADMIN_SECRET = process.env.ADMIN_SECRET || 'pec-cb-2026-hmac-secret-key-9f4a';
+
+function signAdminToken(username) {
+  const payload = Buffer.from(
+    JSON.stringify({ user: username, exp: Date.now() + 12 * 60 * 60 * 1000 })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  const expectedSig = crypto
+    .createHmac('sha256', ADMIN_SECRET)
+    .update(payload)
+    .digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data.exp || Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function requireAdmin(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
+  const decoded = verifyAdminToken(bearerToken || queryToken);
+  if (!decoded) {
+    return res.status(401).json({ error: 'Unauthorized. Valid admin credentials required.' });
+  }
+  req.admin = decoded;
+  return next();
+}
+
+// Admin Login
+app.post('/api/admin/login', (req, res) => {
+  const { username, password } = req.body || {};
+  if (
+    String(username || '').trim() === ADMIN_USERNAME &&
+    String(password || '') === ADMIN_PASSWORD
+  ) {
+    const token = signAdminToken(ADMIN_USERNAME);
+    return res.json({ message: 'Login successful', token, username: ADMIN_USERNAME });
+  }
+  return res.status(401).json({ error: 'Invalid admin username or password.' });
+});
+
+// Get all registered students (Admin Protected)
+app.get('/api/registrations', requireAdmin, async (req, res) => {
   try {
     if (dbConnected) {
       const students = await Student.find().sort({ createdAt: -1 }).lean();
@@ -166,8 +225,36 @@ app.get('/api/registrations', async (req, res) => {
   }
 });
 
-// Export CSV from database
-app.get('/api/registrations/export', async (req, res) => {
+// Delete a student registration by ID or Pass ID (Admin Protected)
+app.delete('/api/registrations/:id', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (dbConnected) {
+      const deleted = await Student.findByIdAndDelete(id);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Registration record not found.' });
+      }
+      return res.json({
+        message: 'Student registration deleted from MongoDB.',
+        deletedId: id,
+      });
+    }
+
+    const records = readFallback();
+    const filtered = records.filter((r) => r.passId !== id && r._id !== id);
+    if (filtered.length === records.length) {
+      return res.status(404).json({ error: 'Registration record not found.' });
+    }
+    writeFallback(filtered);
+    return res.json({ message: 'Student registration deleted.', deletedId: id });
+  } catch (err) {
+    console.error('Delete registration error:', err);
+    return res.status(500).json({ error: 'Failed to delete registration.' });
+  }
+});
+
+// Export CSV from database (Admin Protected)
+app.get('/api/registrations/export', requireAdmin, async (req, res) => {
   try {
     const students = dbConnected
       ? await Student.find().sort({ createdAt: -1 }).lean()
