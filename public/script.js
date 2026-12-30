@@ -167,6 +167,109 @@ function initRegistrationPage() {
   const modalStudentName = document.getElementById('modal-student-name');
   const closeModalBtn = document.getElementById('close-modal-btn');
 
+  // Email OTP Verification state
+  const sendOtpBtn = document.getElementById('send-reg-otp-btn');
+  const otpBox = document.getElementById('reg-otp-box');
+  const otpMsg = document.getElementById('reg-otp-msg');
+  const otpCodeInput = document.getElementById('reg-otp-code');
+  const confirmOtpBtn = document.getElementById('confirm-reg-otp-btn');
+  const verifiedBadge = document.getElementById('mail-verified-badge');
+
+  let challengeToken = '';
+  let verifiedEmailToken = '';
+
+  if (mailInput) {
+    mailInput.addEventListener('input', () => {
+      verifiedEmailToken = '';
+      challengeToken = '';
+      if (verifiedBadge) verifiedBadge.style.display = 'none';
+      if (sendOtpBtn) {
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = 'Verify';
+      }
+    });
+  }
+
+  if (sendOtpBtn) {
+    sendOtpBtn.addEventListener('click', async () => {
+      errorBanner.className = 'alert-banner';
+      const mail = mailInput.value.trim();
+      if (!mail || !mail.includes('@')) {
+        errorBanner.textContent = 'Please enter a valid Mail ID first.';
+        errorBanner.className = 'alert-banner error';
+        return;
+      }
+      sendOtpBtn.disabled = true;
+      sendOtpBtn.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/otp/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mailId: mail, purpose: 'register' }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errorBanner.textContent = data.error || 'Could not send verification code.';
+          errorBanner.className = 'alert-banner error';
+          sendOtpBtn.disabled = false;
+          sendOtpBtn.textContent = 'Verify';
+          return;
+        }
+        challengeToken = data.challengeToken;
+        otpBox.style.display = 'block';
+        otpMsg.textContent = `Enter the 6-digit code sent to ${mail}:`;
+        otpCodeInput.focus();
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = 'Resend';
+      } catch {
+        errorBanner.textContent = 'Network error sending verification code.';
+        errorBanner.className = 'alert-banner error';
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = 'Verify';
+      }
+    });
+  }
+
+  if (confirmOtpBtn) {
+    confirmOtpBtn.addEventListener('click', async () => {
+      errorBanner.className = 'alert-banner';
+      const mail = mailInput.value.trim();
+      const code = otpCodeInput.value.trim();
+      if (!code || code.length < 6) {
+        errorBanner.textContent = 'Please enter the 6-digit verification code.';
+        errorBanner.className = 'alert-banner error';
+        return;
+      }
+      confirmOtpBtn.disabled = true;
+      confirmOtpBtn.textContent = 'Checking...';
+      try {
+        const res = await fetch('/api/otp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mailId: mail, code, challengeToken }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errorBanner.textContent = data.error || 'Invalid code.';
+          errorBanner.className = 'alert-banner error';
+          return;
+        }
+        verifiedEmailToken = data.verifiedEmailToken;
+        otpBox.style.display = 'none';
+        verifiedBadge.style.display = 'inline';
+        sendOtpBtn.textContent = '✓ Verified';
+        sendOtpBtn.disabled = true;
+        mailInput.readOnly = true;
+      } catch {
+        errorBanner.textContent = 'Network error verifying code.';
+        errorBanner.className = 'alert-banner error';
+      } finally {
+        confirmOtpBtn.disabled = false;
+        confirmOtpBtn.textContent = 'Confirm Code';
+      }
+    });
+  }
+
   function getSelectedYear() {
     const checked = form.querySelector('input[name="year"]:checked');
     return checked ? checked.value : '';
@@ -236,6 +339,12 @@ function initRegistrationPage() {
     errorBanner.className = 'alert-banner';
     errorBanner.textContent = '';
 
+    if (!verifiedEmailToken) {
+      errorBanner.textContent = 'Please click Verify next to Mail ID and enter the verification code first.';
+      errorBanner.className = 'alert-banner error';
+      return;
+    }
+
     const payload = {
       name: nameInput.value.trim(),
       year: getSelectedYear(),
@@ -243,6 +352,7 @@ function initRegistrationPage() {
       registerNumber: regNoInput.value.trim().toUpperCase(),
       phoneNumber: phoneInput.value.trim(),
       mailId: mailInput.value.trim(),
+      verifiedEmailToken,
     };
 
     submitBtn.disabled = true;
@@ -269,6 +379,14 @@ function initRegistrationPage() {
       }
 
       form.reset();
+      verifiedEmailToken = '';
+      challengeToken = '';
+      if (verifiedBadge) verifiedBadge.style.display = 'none';
+      if (mailInput) mailInput.readOnly = false;
+      if (sendOtpBtn) {
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = 'Verify';
+      }
       loadDirectory();
     } catch {
       errorBanner.textContent = 'Network error: Could not reach the registration server.';

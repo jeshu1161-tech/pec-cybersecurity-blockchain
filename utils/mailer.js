@@ -413,4 +413,57 @@ async function sendConfirmationEmail(student) {
   return { sent: true, messageId: data.messageId };
 }
 
-module.exports = { sendConfirmationEmail, generateConfirmationPdfBuffer };
+async function sendOtpEmail(mailId, code, purpose = 'register') {
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.BREVO_SENDER_EMAIL;
+  const senderName =
+    process.env.BREVO_SENDER_NAME || 'PEC Cybersecurity and Blockchain';
+
+  if (!apiKey || !senderEmail) {
+    console.warn('⚠️  Brevo not configured. Cannot send OTP.');
+    return { sent: false, reason: 'Brevo credentials not configured' };
+  }
+
+  const label =
+    purpose === 'portal' ? 'Member Portal Login' : 'Domain Registration';
+
+  const htmlContent = `
+  <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+    <div style="background: #0b1120; padding: 20px 24px; text-align: center; border-bottom: 3px solid #00e5ff;">
+      <div style="color: #fbbf24; font-size: 11px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase;">Prathyusha Engineering College</div>
+      <h2 style="color: #ffffff; margin: 6px 0 0; font-size: 18px;">Cybersecurity &amp; Blockchain Domain</h2>
+    </div>
+    <div style="padding: 26px 24px; color: #1e293b; line-height: 1.6;">
+      <p style="margin-top: 0;">Your verification code for <strong>${escapeHtml(label)}</strong> is:</p>
+      <div style="background: #f1f5f9; border: 1px dashed #0284c7; border-radius: 10px; padding: 16px; text-align: center; margin: 18px 0;">
+        <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #0284c7; font-family: monospace;">${escapeHtml(code)}</span>
+      </div>
+      <p style="font-size: 13px; color: #64748b; margin-bottom: 0;">This code expires in 10 minutes. If you did not request this, you can ignore this email.</p>
+    </div>
+  </div>`;
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': apiKey,
+    },
+    body: JSON.stringify({
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: mailId }],
+      subject: `${code} is your PEC ${label} Verification Code`,
+      htmlContent,
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    console.error('Brevo OTP API error:', response.status, errText);
+    return { sent: false, reason: `Brevo error ${response.status}` };
+  }
+
+  return { sent: true };
+}
+
+module.exports = { sendConfirmationEmail, generateConfirmationPdfBuffer, sendOtpEmail };

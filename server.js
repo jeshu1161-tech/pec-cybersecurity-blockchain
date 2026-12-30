@@ -14,8 +14,9 @@ const mongoose = require('mongoose');
 const Student = require('./models/Student');
 const Hackathon = require('./models/Hackathon');
 let sendConfirmationEmail = async () => ({ sent: false, reason: 'Mailer unavailable' });
+let sendOtpEmail = async () => ({ sent: false, reason: 'Mailer unavailable' });
 try {
-  ({ sendConfirmationEmail } = require('./utils/mailer'));
+  ({ sendConfirmationEmail, sendOtpEmail } = require('./utils/mailer'));
 } catch (err) {
   console.warn('⚠️  Mailer load warning:', err.message);
 }
@@ -87,14 +88,117 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// ============================================================================
+// Email OTP Verification (Stateless HMAC-SHA256 + Brevo)
+// ============================================================================
+
+function signPayload(obj) {
+  const payload = Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function hashOtpCode(mailId, code) {
+  return crypto
+    .createHmac('sha256', ADMIN_SECRET)
+    .update(`${String(mailId).trim().toLowerCase()}:${String(code).trim()}`)
+    .digest('hex');
+}
+
+// Send 6-digit OTP to Mail ID via Brevo
+app.post('/api/otp/send', async (req, res) => {
+  try {
+    const mailId = String(req.body?.mailId || '').trim().toLowerCase();
+    const purpose = req.body?.purpose === 'portal' ? 'portal' : 'register';
+    const memberId = String(req.body?.memberId || '').trim().toUpperCase();
+
+    if (!mailId || !mailId.includes('@')) {
+      return res.status(400).json({ error: 'Please enter a valid Mail ID first.' });
+    }
+
+    if (purpose === 'portal') {
+      if (!memberId) {
+        return res.status(400).json({ error: 'Please enter your Unique Member ID first.' });
+      }
+      const student = dbConnected
+        ? await Student.findOne({ passId: memberId, mailId }).lean()
+        : readFallback().find(
+            (s) => String(s.passId).toUpperCase() === memberId && String(s.mailId).toLowerCase() === mailId
+          );
+      if (!student) {
+        return res.status(401).json({
+          error: 'Invalid Member ID or Mail ID. Please check your confirmation email.',
+        });
+      }
+    }
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const result = await sendOtpEmail(mailId, code, purpose);
+    if (!result.sent) {
+      return res.status(502).json({ error: result.reason || 'Failed to send verification email.' });
+    }
+
+    const challengeToken = signPayload({
+      type: 'otp-challenge',
+      purpose,
+      mailId,
+      codeHash: hashOtpCode(mailId, code),
+      exp: Date.now() + 10 * 60 * 1000,
+    });
+
+    return res.json({
+      message: `Verification code sent to ${mailId}.`,
+      challengeToken,
+    });
+  } catch (err) {
+    console.error('OTP send error:', err);
+    return res.status(500).json({ error: 'Failed to send verification code.' });
+  }
+});
+
+// Verify 6-digit OTP for Registration
+app.post('/api/otp/verify', (req, res) => {
+  const mailId = String(req.body?.mailId || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').trim();
+  const challengeToken = req.body?.challengeToken;
+
+  const decoded = verifyAdminToken(challengeToken);
+  if (!decoded || decoded.type !== 'otp-challenge' || decoded.mailId !== mailId) {
+    return res.status(400).json({ error: 'Invalid or expired verification session. Please click Verify again.' });
+  }
+
+  if (decoded.codeHash !== hashOtpCode(mailId, code)) {
+    return res.status(400).json({ error: 'Incorrect verification code. Please check your email and try again.' });
+  }
+
+  const verifiedEmailToken = signPayload({
+    type: 'verified-email',
+    mailId,
+    exp: Date.now() + 30 * 60 * 1000,
+  });
+
+  return res.json({
+    message: 'Mail ID verified successfully!',
+    verifiedEmailToken,
+  });
+});
+
 // Register a student
 app.post('/api/registrations', async (req, res) => {
   try {
-    const { name, year, department, registerNumber, phoneNumber, mailId } = req.body;
+    const { name, year, department, registerNumber, phoneNumber, mailId, verifiedEmailToken } = req.body;
 
     if (!name || !year || !department || !registerNumber || !phoneNumber || !mailId) {
       return res.status(400).json({
         error: 'All 6 fields (name, year, department, registerNumber, phoneNumber, mailId) are required.',
+      });
+    }
+
+    const cleanMail = String(mailId).trim().toLowerCase();
+    const verified = verifyAdminToken(verifiedEmailToken);
+    if (!verified || verified.type !== 'verified-email' || verified.mailId !== cleanMail) {
+      return res.status(400).json({
+        error: 'Please verify your Mail ID with the verification code before submitting.',
       });
     }
 
@@ -355,14 +459,25 @@ function requireMember(req, res, next) {
   return next();
 }
 
-// Member Login (Unique Member ID + Mail ID)
+// Member Login (Unique Member ID + Mail ID + Email OTP)
 app.post('/api/member/login', async (req, res) => {
   try {
     const memberId = String(req.body?.memberId || '').trim().toUpperCase();
     const mailId = String(req.body?.mailId || '').trim().toLowerCase();
+    const code = String(req.body?.code || '').trim();
+    const challengeToken = req.body?.challengeToken;
 
     if (!memberId || !mailId) {
       return res.status(400).json({ error: 'Member ID and Mail ID are required.' });
+    }
+
+    const decoded = verifyAdminToken(challengeToken);
+    if (!decoded || decoded.type !== 'otp-challenge' || decoded.purpose !== 'portal' || decoded.mailId !== mailId) {
+      return res.status(400).json({ error: 'Please click Verify Mail to receive a login code first.' });
+    }
+
+    if (decoded.codeHash !== hashOtpCode(mailId, code)) {
+      return res.status(401).json({ error: 'Incorrect verification code. Please check your email.' });
     }
 
     let student = null;

@@ -162,7 +162,14 @@
           </div>
           <div class="form-group">
             <label for="memberMailId">Mail ID <span class="req">*</span></label>
-            <input type="email" id="memberMailId" class="form-control" placeholder="student@example.com" required />
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <input type="email" id="memberMailId" class="form-control" placeholder="student@example.com" required style="flex: 1;" />
+              <button type="button" id="portal-send-otp-btn" class="btn btn--secondary" style="padding: 12px 16px;">Verify</button>
+            </div>
+          </div>
+          <div id="portal-otp-group" class="form-group" style="display: none;">
+            <label for="portalOtpCode">Verification Code <span class="req">*</span></label>
+            <input type="text" id="portalOtpCode" class="form-control mono" placeholder="Enter 6-digit code from email" maxlength="6" style="letter-spacing: 3px;" />
           </div>
           <button type="submit" id="member-login-btn" class="btn btn--primary btn--lg" style="width: 100%; margin-top: 6px;">
             Sign In to Member Portal
@@ -338,20 +345,73 @@
       }
     }
 
+    let portalChallengeToken = '';
+    const portalSendOtpBtn = document.getElementById('portal-send-otp-btn');
+    const portalOtpGroup = document.getElementById('portal-otp-group');
+
+    portalSendOtpBtn.addEventListener('click', async () => {
+      loginErr.className = 'alert-box';
+      const memberId = document.getElementById('memberId').value.trim();
+      const mailId = document.getElementById('memberMailId').value.trim();
+      if (!memberId || !mailId) {
+        loginErr.textContent = 'Enter both your Unique Member ID and Mail ID first.';
+        loginErr.className = 'alert-box error';
+        return;
+      }
+      portalSendOtpBtn.disabled = true;
+      portalSendOtpBtn.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/otp/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ memberId, mailId, purpose: 'portal' }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          loginErr.textContent = data.error || 'Could not send verification code.';
+          loginErr.className = 'alert-box error';
+          portalSendOtpBtn.disabled = false;
+          portalSendOtpBtn.textContent = 'Verify';
+          return;
+        }
+        portalChallengeToken = data.challengeToken;
+        portalOtpGroup.style.display = 'flex';
+        document.getElementById('portalOtpCode').required = true;
+        document.getElementById('portalOtpCode').focus();
+        loginErr.textContent = `Verification code sent to ${mailId}. Check your inbox.`;
+        loginErr.className = 'alert-box success';
+        portalSendOtpBtn.disabled = false;
+        portalSendOtpBtn.textContent = 'Resend';
+      } catch {
+        loginErr.textContent = 'Network error sending verification code.';
+        loginErr.className = 'alert-box error';
+        portalSendOtpBtn.disabled = false;
+        portalSendOtpBtn.textContent = 'Verify';
+      }
+    });
+
     document.getElementById('member-login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       loginErr.className = 'alert-box';
       const memberId = document.getElementById('memberId').value.trim();
       const mailId = document.getElementById('memberMailId').value.trim();
+      const code = document.getElementById('portalOtpCode').value.trim();
+
+      if (!portalChallengeToken || !code) {
+        loginErr.textContent = 'Please click Verify next to Mail ID and enter the 6-digit code first.';
+        loginErr.className = 'alert-box error';
+        return;
+      }
+
       const btn = document.getElementById('member-login-btn');
       btn.disabled = true;
-      btn.textContent = 'Signing in...';
+      btn.textContent = 'Verifying & Signing in...';
 
       try {
         const res = await fetch('/api/member/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ memberId, mailId }),
+          body: JSON.stringify({ memberId, mailId, code, challengeToken: portalChallengeToken }),
         });
         const data = await res.json();
         if (!res.ok) {
