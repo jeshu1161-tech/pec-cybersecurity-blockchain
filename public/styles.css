@@ -59,6 +59,7 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  overflow-x: hidden;
 }
 
 body {
@@ -67,6 +68,7 @@ body {
   color: var(--text-primary);
   line-height: 1.65;
   overflow-x: hidden;
+  max-width: 100vw;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1213,25 +1215,17 @@ select.form-control option {
 }
 
 /* Responsive */
-@media (max-width: 992px) {
-  .hero__grid,
-  .tab-panel.active,
-  .poster-showcase,
-  .reg-layout,
-  .marks-spotlight {
-    grid-template-columns: 1fr;
-  }
-
-  .grid-3 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .roadmap {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.hero__content,
+.hero__visual,
+.card,
+.poster-showcase > *,
+.marks-spotlight > *,
+.tab-panel > *,
+.form-card {
+  min-width: 0;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1080px) {
   .nav-links,
   .nav-actions .btn--secondary {
     display: none;
@@ -1244,14 +1238,112 @@ select.form-control option {
     top: 74px;
     left: 0;
     right: 0;
-    background: rgba(5, 8, 17, 0.97);
+    background: rgba(5, 8, 17, 0.98);
     border-bottom: 1px solid var(--border-subtle);
     padding: 24px;
     gap: 18px;
+    z-index: 120;
   }
 
   .mobile-toggle {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 992px) {
+  .hero__grid,
+  .tab-panel.active,
+  .poster-showcase,
+  .reg-layout,
+  .marks-spotlight {
+    grid-template-columns: 1fr;
+  }
+
+  .marks-spotlight {
+    text-align: center;
+    justify-items: center;
+  }
+
+  .grid-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .roadmap {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .navbar__inner {
+    height: 68px;
+    gap: 10px;
+  }
+
+  .brand {
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .brand__icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand__title {
+    font-size: clamp(0.78rem, 3.6vw, 0.95rem);
+    white-space: normal;
+    line-height: 1.15;
+  }
+
+  .brand__sub {
+    font-size: 0.64rem;
+  }
+
+  .nav-actions .btn--primary {
+    padding: 8px 12px;
+    font-size: 0.78rem;
+  }
+
+  .nav-links.mobile-open {
+    top: 68px;
+  }
+
+  .hero {
+    padding: 36px 0 56px;
+  }
+
+  .hero__college {
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    padding: 8px 12px;
+  }
+
+  .hero__cta .btn {
+    width: 100%;
+  }
+
+  .section {
+    padding: 54px 0;
+  }
+
+  .quote-banner,
+  .marks-spotlight,
+  .poster-showcase,
+  .cta-box,
+  .form-card,
+  .card {
+    padding: 22px 18px;
+  }
+
+  .pill {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
   }
 
   .grid-3,
@@ -1262,8 +1354,9 @@ select.form-control option {
     grid-template-columns: 1fr;
   }
 
-  .form-card {
-    padding: 24px;
+  .footer__inner {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
