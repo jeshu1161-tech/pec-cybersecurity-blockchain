@@ -348,7 +348,12 @@ function initSecretAdminShortcut() {
             </div>
           </div>
 
-          <div class="admin-table-card">
+          <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;">
+            <button type="button" class="tab-btn active" id="vault-btn-students">👥 Registered Students</button>
+            <button type="button" class="tab-btn" id="vault-btn-hackathons">🏆 Hackathon Submissions</button>
+          </div>
+
+          <div id="vault-panel-students" class="admin-table-card">
             <table class="admin-table">
               <thead>
                 <tr>
@@ -367,6 +372,40 @@ function initSecretAdminShortcut() {
                 <tr><td colspan="9" style="text-align:center;padding:24px;">Loading...</td></tr>
               </tbody>
             </table>
+          </div>
+
+          <div id="vault-panel-hackathons" class="admin-table-card" style="display:none;">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Member ID</th>
+                  <th>Student Name</th>
+                  <th>Register No</th>
+                  <th>Hackathon Name</th>
+                  <th>Venue</th>
+                  <th>Date</th>
+                  <th>Certificate</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="vault-hack-tbody">
+                <tr><td colspan="8" style="text-align:center;padding:24px;">Loading hackathon submissions...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Certificate Preview Popup Modal -->
+          <div id="cert-preview-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(3,7,18,0.88);padding:24px;overflow:auto;">
+            <div style="max-width:860px;margin:20px auto;background:#0b1120;border:1px solid var(--border-cyan);border-radius:16px;padding:22px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;">
+                <h3 id="cert-modal-title" style="font-size:1.15rem;">Certificate Preview</h3>
+                <div style="display:flex;gap:10px;">
+                  <a id="cert-modal-download" href="#" download class="btn btn--amber btn--sm">Download</a>
+                  <button type="button" id="cert-modal-close" class="btn btn--secondary btn--sm">Close ✕</button>
+                </div>
+              </div>
+              <div id="cert-modal-body" style="background:#050811;border-radius:10px;padding:12px;text-align:center;min-height:420px;"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -461,10 +500,109 @@ function initSecretAdminShortcut() {
       }
     }
 
+    let allHackathons = [];
+
+    function renderHackathonRows(list) {
+      const tbody = document.getElementById('vault-hack-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">No hackathon submissions yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list
+        .map((h) => `
+          <tr>
+            <td class="mono" style="color:var(--cyan);font-weight:600;">${escapeVaultHtml(h.memberId)}</td>
+            <td style="color:var(--text-primary);font-weight:600;">${escapeVaultHtml(h.studentName)}</td>
+            <td class="mono">${escapeVaultHtml(h.registerNumber)}</td>
+            <td style="color:var(--text-primary);">${escapeVaultHtml(h.hackathonName)}</td>
+            <td>${escapeVaultHtml(h.hackathonVenue)}</td>
+            <td>${escapeVaultHtml(h.hackathonDate)}</td>
+            <td>
+              <button type="button" class="btn btn--secondary btn--sm" data-view-cert="${escapeVaultHtml(h._id)}">View Certificate</button>
+            </td>
+            <td>
+              <button type="button" class="btn--danger" data-del-hack="${escapeVaultHtml(h._id)}" data-del-hname="${escapeVaultHtml(h.hackathonName)}">Delete</button>
+            </td>
+          </tr>
+        `)
+        .join('');
+
+      tbody.querySelectorAll('[data-view-cert]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = allHackathons.find((x) => x._id === btn.getAttribute('data-view-cert'));
+          if (!item) return;
+          const modal = document.getElementById('cert-preview-modal');
+          const body = document.getElementById('cert-modal-body');
+          const dl = document.getElementById('cert-modal-download');
+          document.getElementById('cert-modal-title').textContent = `${item.studentName} — ${item.hackathonName}`;
+          dl.href = item.certificateData;
+          dl.download = item.certificateName || 'certificate';
+          if ((item.certificateType || '').includes('pdf') || (item.certificateData || '').startsWith('data:application/pdf')) {
+            body.innerHTML = `<iframe src="${item.certificateData}" style="width:100%;height:560px;border:none;border-radius:8px;"></iframe>`;
+          } else {
+            body.innerHTML = `<img src="${item.certificateData}" alt="Certificate" style="max-width:100%;max-height:560px;margin:0 auto;border-radius:8px;" />`;
+          }
+          modal.style.display = 'block';
+        });
+      });
+
+      tbody.querySelectorAll('[data-del-hack]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-hack');
+          const hname = btn.getAttribute('data-del-hname');
+          if (!confirm(`Delete hackathon submission "${hname}" from MongoDB?`)) return;
+          const res = await fetch(`/api/admin/hackathons/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${getToken()}` },
+          });
+          if (res.status === 401) return showLocked();
+          if (res.ok) fetchHackathons();
+          else alert('Failed to delete hackathon submission.');
+        });
+      });
+    }
+
+    async function fetchHackathons() {
+      const token = getToken();
+      if (!token) return showLocked();
+      try {
+        const res = await fetch('/api/admin/hackathons', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) return showLocked();
+        const data = await res.json();
+        allHackathons = data.hackathons || [];
+        renderHackathonRows(allHackathons);
+      } catch {
+        document.getElementById('vault-hack-tbody').innerHTML =
+          '<tr><td colspan="8" style="text-align:center;padding:24px;color:#fca5a5;">Failed to load hackathon submissions.</td></tr>';
+      }
+    }
+
+    document.getElementById('cert-modal-close').addEventListener('click', () => {
+      document.getElementById('cert-preview-modal').style.display = 'none';
+    });
+
+    document.getElementById('vault-btn-students').addEventListener('click', () => {
+      document.getElementById('vault-btn-students').classList.add('active');
+      document.getElementById('vault-btn-hackathons').classList.remove('active');
+      document.getElementById('vault-panel-students').style.display = 'block';
+      document.getElementById('vault-panel-hackathons').style.display = 'none';
+    });
+
+    document.getElementById('vault-btn-hackathons').addEventListener('click', () => {
+      document.getElementById('vault-btn-hackathons').classList.add('active');
+      document.getElementById('vault-btn-students').classList.remove('active');
+      document.getElementById('vault-panel-hackathons').style.display = 'block';
+      document.getElementById('vault-panel-students').style.display = 'none';
+      fetchHackathons();
+    });
+
     function showDashboard() {
       loginView.style.display = 'none';
       dashView.style.display = 'block';
       fetchRecords();
+      fetchHackathons();
     }
 
     loginForm.addEventListener('submit', async (e) => {

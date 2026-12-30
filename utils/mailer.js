@@ -324,7 +324,11 @@ function buildConfirmationHtml(student) {
 
                 <table width="100%" cellpadding="10" cellspacing="0" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; margin:20px 0; font-size:14px;">
                   <tr>
-                    <td style="color:#64748b; width:40%;"><strong>Register Number</strong></td>
+                    <td style="color:#64748b; width:40%;"><strong>Unique Member ID</strong></td>
+                    <td style="color:#0284c7; font-weight:bold;">${escapeHtml(student.passId)}</td>
+                  </tr>
+                  <tr>
+                    <td style="color:#64748b;"><strong>Register Number</strong></td>
                     <td>${escapeHtml(student.registerNumber)}</td>
                   </tr>
                   <tr>
@@ -336,6 +340,10 @@ function buildConfirmationHtml(student) {
                     <td>${escapeHtml(student.phoneNumber)}</td>
                   </tr>
                 </table>
+
+                <p>
+                  Use your <strong>Unique Member ID</strong> (<strong>${escapeHtml(student.passId)}</strong>) and your registered <strong>Mail ID</strong> to log in to the <strong>Member Portal</strong> and submit your hackathon participation details and certificates.
+                </p>
 
                 <p>
                   We look forward to your active participation, innovative ideas, and collaboration in our upcoming workshops, CTF challenges, and hackathon!

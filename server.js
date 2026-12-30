@@ -12,6 +12,7 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const Student = require('./models/Student');
+const Hackathon = require('./models/Hackathon');
 let sendConfirmationEmail = async () => ({ sent: false, reason: 'Mailer unavailable' });
 try {
   ({ sendConfirmationEmail } = require('./utils/mailer'));
@@ -30,7 +31,7 @@ const FALLBACK_FILE = path.join(FALLBACK_DIR, 'registrations.json');
 let dbConnected = false;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '6mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Helper for local JSON fallback when MongoDB daemon/Atlas is not yet reachable
@@ -323,5 +324,163 @@ if (require.main === module) {
     });
   });
 }
+
+// ============================================================================
+// Member Portal Authentication & Hackathon Submission APIs
+// ============================================================================
+
+function signMemberToken(student) {
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: 'member',
+      memberId: student.passId,
+      name: student.name,
+      registerNumber: student.registerNumber,
+      mailId: student.mailId,
+      exp: Date.now() + 24 * 60 * 60 * 1000,
+    })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function requireMember(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const decoded = verifyAdminToken(token);
+  if (!decoded || decoded.role !== 'member') {
+    return res.status(401).json({ error: 'Unauthorized. Please log in with your Member ID and Mail ID.' });
+  }
+  req.member = decoded;
+  return next();
+}
+
+// Member Login (Unique Member ID + Mail ID)
+app.post('/api/member/login', async (req, res) => {
+  try {
+    const memberId = String(req.body?.memberId || '').trim().toUpperCase();
+    const mailId = String(req.body?.mailId || '').trim().toLowerCase();
+
+    if (!memberId || !mailId) {
+      return res.status(400).json({ error: 'Member ID and Mail ID are required.' });
+    }
+
+    let student = null;
+    if (dbConnected) {
+      student = await Student.findOne({ passId: memberId, mailId }).lean();
+    } else {
+      student = readFallback().find(
+        (s) => String(s.passId).toUpperCase() === memberId && String(s.mailId).toLowerCase() === mailId
+      );
+    }
+
+    if (!student) {
+      return res.status(401).json({ error: 'Invalid Member ID or Mail ID. Please check your confirmation email.' });
+    }
+
+    const token = signMemberToken(student);
+    return res.json({
+      message: 'Member login successful.',
+      token,
+      member: {
+        memberId: student.passId,
+        name: student.name,
+        registerNumber: student.registerNumber,
+        department: student.department,
+        year: student.year,
+        mailId: student.mailId,
+      },
+    });
+  } catch (err) {
+    console.error('Member login error:', err);
+    return res.status(500).json({ error: 'Login failed.' });
+  }
+});
+
+// Submit Hackathon Details & Certificate (Member Protected)
+app.post('/api/member/hackathons', requireMember, async (req, res) => {
+  try {
+    const {
+      hackathonName,
+      hackathonVenue,
+      hackathonDate,
+      certificateName,
+      certificateType,
+      certificateData,
+    } = req.body || {};
+
+    if (!hackathonName || !hackathonVenue || !hackathonDate || !certificateData) {
+      return res.status(400).json({
+        error: 'Hackathon Name, Venue, Date, and Certificate file are all required.',
+      });
+    }
+
+    if (String(certificateData).length > 4.5 * 1024 * 1024) {
+      return res.status(413).json({
+        error: 'Certificate file is too large. Please upload a file under 3 MB.',
+      });
+    }
+
+    if (dbConnected) {
+      const entry = await Hackathon.create({
+        memberId: req.member.memberId,
+        studentName: req.member.name,
+        registerNumber: req.member.registerNumber,
+        mailId: req.member.mailId,
+        hackathonName: String(hackathonName).trim(),
+        hackathonVenue: String(hackathonVenue).trim(),
+        hackathonDate: String(hackathonDate).trim(),
+        certificateName: String(certificateName || 'certificate').trim(),
+        certificateType: String(certificateType || 'application/pdf').trim(),
+        certificateData: String(certificateData),
+      });
+      return res.status(201).json({ message: 'Hackathon details saved to MongoDB.', hackathon: entry });
+    }
+
+    return res.status(503).json({ error: 'MongoDB is not connected.' });
+  } catch (err) {
+    console.error('Hackathon submit error:', err);
+    return res.status(500).json({ error: 'Failed to save hackathon details.' });
+  }
+});
+
+// Get Logged-in Member's Hackathon Submissions
+app.get('/api/member/hackathons', requireMember, async (req, res) => {
+  try {
+    if (!dbConnected) return res.json({ hackathons: [] });
+    const hackathons = await Hackathon.find({ memberId: req.member.memberId })
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({ hackathons });
+  } catch (err) {
+    console.error('Member hackathons fetch error:', err);
+    return res.status(500).json({ error: 'Failed to load hackathon submissions.' });
+  }
+});
+
+// Admin: Get All Hackathon Submissions
+app.get('/api/admin/hackathons', requireAdmin, async (req, res) => {
+  try {
+    if (!dbConnected) return res.json({ storage: 'offline', count: 0, hackathons: [] });
+    const hackathons = await Hackathon.find().sort({ createdAt: -1 }).lean();
+    return res.json({ storage: 'mongodb', count: hackathons.length, hackathons });
+  } catch (err) {
+    console.error('Admin hackathons fetch error:', err);
+    return res.status(500).json({ error: 'Failed to fetch hackathon submissions.' });
+  }
+});
+
+// Admin: Delete a Hackathon Submission from MongoDB
+app.delete('/api/admin/hackathons/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!dbConnected) return res.status(503).json({ error: 'MongoDB not connected.' });
+    const deleted = await Hackathon.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Hackathon record not found.' });
+    return res.json({ message: 'Hackathon submission deleted from MongoDB.' });
+  } catch (err) {
+    console.error('Admin hackathon delete error:', err);
+    return res.status(500).json({ error: 'Failed to delete hackathon submission.' });
+  }
+});
 
 module.exports = app;

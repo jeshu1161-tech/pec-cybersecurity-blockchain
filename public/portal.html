@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Member Portal | Cyber Security &amp; Block Chain — PEC</title>
+  <meta name="description" content="Log in with your Unique Member ID and Mail ID to submit your hackathon participation details and certificates." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .portal-login-card {
+      max-width: 460px;
+      margin: 40px auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: var(--radius-xl);
+      padding: 36px;
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-card), var(--shadow-cyan);
+      text-align: center;
+    }
+
+    .portal-header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: var(--radius-xl);
+      padding: 24px 28px;
+      margin-bottom: 28px;
+    }
+
+    .portal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .portal-table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    .portal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .portal-table th,
+    .portal-table td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .portal-table th {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .portal-table td {
+      color: var(--text-secondary);
+    }
+
+    .alert-box {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    .alert-box.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .alert-box.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    @media (max-width: 960px) {
+      .portal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="cyber-grid-bg"></div>
+  <div class="ambient-glow ambient-glow--cyan"></div>
+  <div class="ambient-glow ambient-glow--emerald"></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="index.html" class="brand">
+        <div class="brand__icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <rect x="9" y="10" width="6" height="5" rx="1"/>
+            <path d="M10 10V8a2 2 0 1 1 4 0v2"/>
+          </svg>
+        </div>
+        <div class="brand__text">
+          <span class="brand__title">Cyber Security &amp; Block Chain</span>
+          <span class="brand__sub">PEC HACKATHON DOMAIN</span>
+        </div>
+      </a>
+
+      <ul class="nav-links" id="nav-links">
+        <li><a href="index.html">← Domain Home</a></li>
+        <li><a href="register.html">Register</a></li>
+        <li><a href="portal.html" class="active">Member Portal</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button type="button" id="member-logout-btn" class="btn btn--secondary btn--sm" style="display: none;">Logout</button>
+        <button class="mobile-toggle" id="mobile-toggle" aria-label="Toggle navigation">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top: 44px; min-height: 75vh;">
+    <div class="container">
+      <!-- Member Login View -->
+      <section id="member-login-view" class="portal-login-card">
+        <span class="pill pill--cyan" style="margin-bottom: 12px;">MEMBER PORTAL</span>
+        <h1 style="font-size: 1.75rem; margin-bottom: 8px;">Member Sign In</h1>
+        <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 22px;">
+          Enter the <strong>Unique Member ID</strong> from your confirmation email and your registered <strong>Mail ID</strong>.
+        </p>
+
+        <div id="member-login-err" class="alert-box"></div>
+
+        <form id="member-login-form" style="text-align: left;">
+          <div class="form-group">
+            <label for="memberId">Unique Member ID <span class="req">*</span></label>
+            <input type="text" id="memberId" class="form-control" placeholder="e.g., PEC-CB-26-1234" required />
+          </div>
+          <div class="form-group">
+            <label for="memberMailId">Mail ID <span class="req">*</span></label>
+            <input type="email" id="memberMailId" class="form-control" placeholder="student@example.com" required />
+          </div>
+          <button type="submit" id="member-login-btn" class="btn btn--primary btn--lg" style="width: 100%; margin-top: 6px;">
+            Sign In to Member Portal
+          </button>
+        </form>
+
+        <p style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 18px;">
+          Not registered yet? <a href="register.html" style="color: var(--cyan); text-decoration: underline;">Register here</a>
+        </p>
+      </section>
+
+      <!-- Member Dashboard View -->
+      <section id="member-dashboard-view" style="display: none;">
+        <div class="portal-header-card">
+          <div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+              <span class="pill pill--emerald">MEMBER VERIFIED</span>
+              <span class="pill pill--cyan" id="dash-member-id">PEC-CB-26-0000</span>
+            </div>
+            <h1 style="font-size: 1.65rem;">Welcome, <span id="dash-member-name" class="gradient-text">Member</span></h1>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;" id="dash-member-meta"></p>
+          </div>
+          <a href="index.html" class="btn btn--secondary btn--sm">← Domain Home</a>
+        </div>
+
+        <div class="portal-grid">
+          <!-- Submit Hackathon Form -->
+          <div class="form-card">
+            <h2 style="font-size: 1.4rem; margin-bottom: 6px;">Submit Hackathon Details</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px;">
+              Log your hackathon participation and upload your certificate (PDF, JPG, or PNG, max 3 MB).
+            </p>
+
+            <div id="hack-msg-box" class="alert-box"></div>
+
+            <form id="hackathon-submit-form">
+              <div class="form-group">
+                <label for="hackathonName">Hackathon Name <span class="req">*</span></label>
+                <input type="text" id="hackathonName" class="form-control" placeholder="e.g., Smart India Hackathon 2026" required />
+              </div>
+
+              <div class="form-group">
+                <label for="hackathonVenue">Hackathon Venue <span class="req">*</span></label>
+                <input type="text" id="hackathonVenue" class="form-control" placeholder="e.g., Anna University / Online" required />
+              </div>
+
+              <div class="form-group">
+                <label for="hackathonDate">Hackathon Date <span class="req">*</span></label>
+                <input type="date" id="hackathonDate" class="form-control" required />
+              </div>
+
+              <div class="form-group">
+                <label for="certificateFile">Upload Certificate (PDF / JPG / PNG, Max 3 MB) <span class="req">*</span></label>
+                <input type="file" id="certificateFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required />
+              </div>
+
+              <button type="submit" id="hack-submit-btn" class="btn btn--primary btn--lg" style="width: 100%; margin-top: 8px;">
+                Submit Hackathon &amp; Certificate
+              </button>
+            </form>
+          </div>
+
+          <!-- Member's Own Submissions -->
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px;">
+              <div>
+                <span class="pill pill--amber" style="margin-bottom: 6px;">YOUR SUBMISSIONS</span>
+                <h2 style="font-size: 1.35rem;">My Hackathon History</h2>
+              </div>
+              <button type="button" id="refresh-my-hacks" class="btn btn--secondary btn--sm">↻ Refresh</button>
+            </div>
+
+            <div class="portal-table-wrap">
+              <table class="portal-table">
+                <thead>
+                  <tr>
+                    <th>Hackathon</th>
+                    <th>Venue</th>
+                    <th>Date</th>
+                    <th>Certificate</th>
+                  </tr>
+                </thead>
+                <tbody id="my-hacks-tbody">
+                  <tr><td colspan="4" style="text-align: center; padding: 20px;">No hackathons submitted yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <img src="assets/pec-logo.jpg" alt="PEC Logo" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(245, 158, 11, 0.45);" />
+        <div>
+          <strong>Prathyusha Engineering College</strong> (An Autonomous Institution • Estd. 2001)<br />
+          <span style="font-size: 0.85rem; color: var(--text-secondary);">College Hackathon Domain — Cyber Security &amp; Block Chain</span>
+        </div>
+      </div>
+      <div class="footer__values">Curiosity • Creativity • Cyber Resilience</div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    const MEMBER_TOKEN_KEY = 'pec_member_token';
+    const MEMBER_INFO_KEY = 'pec_member_info';
+
+    const loginView = document.getElementById('member-login-view');
+    const dashView = document.getElementById('member-dashboard-view');
+    const logoutBtn = document.getElementById('member-logout-btn');
+    const loginErr = document.getElementById('member-login-err');
+    const hackMsgBox = document.getElementById('hack-msg-box');
+
+    function escapePortalHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showMemberLogin() {
+      sessionStorage.removeItem(MEMBER_TOKEN_KEY);
+      sessionStorage.removeItem(MEMBER_INFO_KEY);
+      loginView.style.display = 'block';
+      dashView.style.display = 'none';
+      logoutBtn.style.display = 'none';
+    }
+
+    function showMemberDashboard() {
+      const info = JSON.parse(sessionStorage.getItem(MEMBER_INFO_KEY) || '{}');
+      document.getElementById('dash-member-id').textContent = info.memberId || '';
+      document.getElementById('dash-member-name').textContent = info.name || 'Member';
+      document.getElementById('dash-member-meta').textContent = `${info.registerNumber || ''} • ${info.department || ''} (${info.year || ''}) • ${info.mailId || ''}`;
+      loginView.style.display = 'none';
+      dashView.style.display = 'block';
+      logoutBtn.style.display = 'inline-flex';
+      loadMyHackathons();
+    }
+
+    async function loadMyHackathons() {
+      const token = sessionStorage.getItem(MEMBER_TOKEN_KEY);
+      if (!token) return showMemberLogin();
+      const tbody = document.getElementById('my-hacks-tbody');
+      try {
+        const res = await fetch('/api/member/hackathons', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) return showMemberLogin();
+        const data = await res.json();
+        const list = data.hackathons || [];
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;">No hackathons submitted yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list
+          .map(
+            (h) => `
+          <tr>
+            <td style="color:var(--text-primary);font-weight:600;">${escapePortalHtml(h.hackathonName)}</td>
+            <td>${escapePortalHtml(h.hackathonVenue)}</td>
+            <td>${escapePortalHtml(h.hackathonDate)}</td>
+            <td><a href="${escapePortalHtml(h.certificateData)}" download="${escapePortalHtml(h.certificateName)}" class="btn btn--secondary btn--sm">View / Download</a></td>
+          </tr>`
+          )
+          .join('');
+      } catch {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#fca5a5;">Failed to load submissions.</td></tr>';
+      }
+    }
+
+    document.getElementById('member-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginErr.className = 'alert-box';
+      const memberId = document.getElementById('memberId').value.trim();
+      const mailId = document.getElementById('memberMailId').value.trim();
+      const btn = document.getElementById('member-login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const res = await fetch('/api/member/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ memberId, mailId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          loginErr.textContent = data.error || 'Invalid credentials.';
+          loginErr.className = 'alert-box error';
+          return;
+        }
+        sessionStorage.setItem(MEMBER_TOKEN_KEY, data.token);
+        sessionStorage.setItem(MEMBER_INFO_KEY, JSON.stringify(data.member));
+        showMemberDashboard();
+      } catch {
+        loginErr.textContent = 'Network error. Please try again.';
+        loginErr.className = 'alert-box error';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Member Portal';
+      }
+    });
+
+    document.getElementById('hackathon-submit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hackMsgBox.className = 'alert-box';
+      const fileInput = document.getElementById('certificateFile');
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      if (file.size > 3 * 1024 * 1024) {
+        hackMsgBox.textContent = 'Certificate file must be under 3 MB.';
+        hackMsgBox.className = 'alert-box error';
+        return;
+      }
+
+      const btn = document.getElementById('hack-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Uploading...';
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch('/api/member/hackathons', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${sessionStorage.getItem(MEMBER_TOKEN_KEY)}`,
+            },
+            body: JSON.stringify({
+              hackathonName: document.getElementById('hackathonName').value.trim(),
+              hackathonVenue: document.getElementById('hackathonVenue').value.trim(),
+              hackathonDate: document.getElementById('hackathonDate').value,
+              certificateName: file.name,
+              certificateType: file.type || 'application/pdf',
+              certificateData: reader.result,
+            }),
+          });
+          if (res.status === 401) return showMemberLogin();
+          const data = await res.json();
+          if (!res.ok) {
+            hackMsgBox.textContent = data.error || 'Submission failed.';
+            hackMsgBox.className = 'alert-box error';
+            return;
+          }
+          hackMsgBox.textContent = 'Hackathon details and certificate submitted successfully!';
+          hackMsgBox.className = 'alert-box success';
+          e.target.reset();
+          loadMyHackathons();
+        } catch {
+          hackMsgBox.textContent = 'Network error while uploading.';
+          hackMsgBox.className = 'alert-box error';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Hackathon & Certificate';
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    logoutBtn.addEventListener('click', showMemberLogin);
+    document.getElementById('refresh-my-hacks').addEventListener('click', loadMyHackathons);
+
+    if (sessionStorage.getItem(MEMBER_TOKEN_KEY)) showMemberDashboard();
+    else showMemberLogin();
+  </script>
+</body>
+</html>
