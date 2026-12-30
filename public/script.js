@@ -245,7 +245,7 @@ function initRegistrationPage() {
     };
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Saving to Database...';
+    submitBtn.textContent = 'Submitting...';
 
     try {
       const res = await fetch('/api/registrations', {
@@ -275,7 +275,7 @@ function initRegistrationPage() {
     } finally {
       submitBtn.disabled = false;
       submitBtn.innerHTML =
-        'Submit &amp; Save to Database <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>';
+        'Submit <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>';
     }
   });
 }
