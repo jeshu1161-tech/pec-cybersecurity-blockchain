@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTrackTabs();
   initFaqAccordion();
   initRegistrationPage();
+  initSecretAdminShortcut();
 });
 
 /* 1. Mobile Navigation Toggle */
@@ -276,6 +277,269 @@ function initRegistrationPage() {
       submitBtn.disabled = false;
       submitBtn.innerHTML =
         'Submit <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>';
+    }
+  });
+}
+
+/* 6. Secret Admin Vault (Opens ONLY on Ctrl + Shift + Alt + A) */
+function initSecretAdminShortcut() {
+  const TOKEN_KEY = 'pec_admin_token';
+  let overlay = null;
+  let allStudents = [];
+
+  function escapeVaultHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildOverlay() {
+    if (overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.className = 'admin-vault-overlay';
+    overlay.id = 'admin-vault-overlay';
+    overlay.innerHTML = `
+      <div class="admin-vault-container">
+        <button type="button" class="admin-vault-close" id="vault-close-btn" title="Close">✕</button>
+
+        <div id="vault-login-view" class="admin-lock-box">
+          <div style="width:62px;height:62px;margin:0 auto 16px;border-radius:18px;background:rgba(0,229,255,0.14);border:1px solid rgba(0,229,255,0.35);display:grid;place-items:center;color:var(--cyan);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <span class="pill pill--cyan" style="margin-bottom:10px;">RESTRICTED ADMIN VAULT</span>
+          <h2 style="font-size:1.6rem;margin-bottom:6px;">Admin Authentication</h2>
+          <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:20px;">
+            Enter coordinator credentials to access MongoDB registrations.
+          </p>
+          <div id="vault-login-err" style="display:none;padding:10px 14px;border-radius:8px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:0.86rem;margin-bottom:14px;text-align:left;"></div>
+          <form id="vault-login-form" style="text-align:left;">
+            <div class="form-group">
+              <label for="vault-user">Username</label>
+              <input type="text" id="vault-user" class="form-control" placeholder="Admin username" required autocomplete="username" />
+            </div>
+            <div class="form-group">
+              <label for="vault-pass">Password</label>
+              <input type="password" id="vault-pass" class="form-control" placeholder="Admin password" required autocomplete="current-password" />
+            </div>
+            <button type="submit" id="vault-login-btn" class="btn btn--primary btn--lg" style="width:100%;">Unlock Admin Portal</button>
+          </form>
+        </div>
+
+        <div id="vault-dashboard-view" style="display:none;">
+          <div class="admin-toolbar">
+            <div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="pill pill--emerald">AUTHENTICATED</span>
+                <span class="pill pill--cyan" id="vault-db-badge">MONGODB</span>
+                <span class="pill pill--amber">TOTAL: <strong id="vault-total">0</strong></span>
+              </div>
+              <h2 style="font-size:1.5rem;">Registered Students Database</h2>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="vault-search" class="admin-search" placeholder="Search name, reg no, dept..." />
+              <button type="button" id="vault-refresh-btn" class="btn btn--secondary btn--sm">↻ Refresh</button>
+              <button type="button" id="vault-export-btn" class="btn btn--amber btn--sm">Export CSV</button>
+              <button type="button" id="vault-logout-btn" class="btn btn--secondary btn--sm">🔒 Lock</button>
+            </div>
+          </div>
+
+          <div class="admin-table-card">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Pass ID</th>
+                  <th>Name</th>
+                  <th>Year</th>
+                  <th>Department</th>
+                  <th>Register Number</th>
+                  <th>Phone Number</th>
+                  <th>Mail ID</th>
+                  <th>Registered At</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="vault-tbody">
+                <tr><td colspan="9" style="text-align:center;padding:24px;">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const loginView = document.getElementById('vault-login-view');
+    const dashView = document.getElementById('vault-dashboard-view');
+    const loginErr = document.getElementById('vault-login-err');
+    const loginForm = document.getElementById('vault-login-form');
+    const searchInput = document.getElementById('vault-search');
+
+    function getToken() {
+      return sessionStorage.getItem(TOKEN_KEY) || '';
+    }
+
+    function showLocked() {
+      sessionStorage.removeItem(TOKEN_KEY);
+      loginView.style.display = 'block';
+      dashView.style.display = 'none';
+    }
+
+    function renderRows(list) {
+      document.getElementById('vault-total').textContent = list.length;
+      const tbody = document.getElementById('vault-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;">No registrations found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list
+        .map((s) => {
+          const rid = s._id || s.passId;
+          const dt = s.createdAt ? new Date(s.createdAt).toLocaleString() : '—';
+          return `
+            <tr>
+              <td class="mono" style="color:var(--cyan);font-weight:600;">${escapeVaultHtml(s.passId)}</td>
+              <td style="color:var(--text-primary);font-weight:600;">${escapeVaultHtml(s.name)}</td>
+              <td>${escapeVaultHtml(s.year)}</td>
+              <td>${escapeVaultHtml(s.department)}</td>
+              <td class="mono">${escapeVaultHtml(s.registerNumber)}</td>
+              <td>${escapeVaultHtml(s.phoneNumber)}</td>
+              <td>${escapeVaultHtml(s.mailId)}</td>
+              <td style="font-size:0.78rem;">${escapeVaultHtml(dt)}</td>
+              <td><button type="button" class="btn--danger" data-del-id="${escapeVaultHtml(rid)}" data-del-name="${escapeVaultHtml(s.name)}">Delete</button></td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.querySelectorAll('[data-del-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-id');
+          const name = btn.getAttribute('data-del-name');
+          if (!confirm(`Delete "${name}" from MongoDB? This cannot be undone.`)) return;
+          const res = await fetch(`/api/registrations/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${getToken()}` },
+          });
+          if (res.status === 401) return showLocked();
+          if (res.ok) fetchRecords();
+          else alert('Failed to delete record.');
+        });
+      });
+    }
+
+    async function fetchRecords() {
+      const token = getToken();
+      if (!token) return showLocked();
+      try {
+        const res = await fetch('/api/registrations', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) return showLocked();
+        const data = await res.json();
+        allStudents = data.students || [];
+        document.getElementById('vault-db-badge').textContent =
+          data.storage === 'mongodb' ? 'MONGODB CONNECTED' : 'LOCAL FALLBACK';
+        const q = (searchInput.value || '').trim().toLowerCase();
+        renderRows(
+          q
+            ? allStudents.filter((s) =>
+                [s.passId, s.name, s.year, s.department, s.registerNumber, s.phoneNumber, s.mailId]
+                  .join(' ')
+                  .toLowerCase()
+                  .includes(q)
+              )
+            : allStudents
+        );
+      } catch {
+        document.getElementById('vault-tbody').innerHTML =
+          '<tr><td colspan="9" style="text-align:center;padding:24px;color:#fca5a5;">Failed to load records.</td></tr>';
+      }
+    }
+
+    function showDashboard() {
+      loginView.style.display = 'none';
+      dashView.style.display = 'block';
+      fetchRecords();
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginErr.style.display = 'none';
+      const username = document.getElementById('vault-user').value.trim();
+      const password = document.getElementById('vault-pass').value;
+      const btn = document.getElementById('vault-login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          loginErr.textContent = data.error || 'Invalid credentials.';
+          loginErr.style.display = 'block';
+          return;
+        }
+        sessionStorage.setItem(TOKEN_KEY, data.token);
+        loginForm.reset();
+        showDashboard();
+      } catch {
+        loginErr.textContent = 'Network error.';
+        loginErr.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Unlock Admin Portal';
+      }
+    });
+
+    document.getElementById('vault-close-btn').addEventListener('click', () => {
+      overlay.classList.remove('open');
+    });
+    document.getElementById('vault-logout-btn').addEventListener('click', showLocked);
+    document.getElementById('vault-refresh-btn').addEventListener('click', fetchRecords);
+    searchInput.addEventListener('input', () => {
+      const q = (searchInput.value || '').trim().toLowerCase();
+      renderRows(
+        q
+          ? allStudents.filter((s) =>
+              [s.passId, s.name, s.year, s.department, s.registerNumber, s.phoneNumber, s.mailId]
+                .join(' ')
+                .toLowerCase()
+                .includes(q)
+            )
+          : allStudents
+      );
+    });
+    document.getElementById('vault-export-btn').addEventListener('click', () => {
+      const token = getToken();
+      if (!token) return showLocked();
+      window.location.href = `/api/registrations/export?token=${encodeURIComponent(token)}`;
+    });
+
+    if (getToken()) showDashboard();
+    else showLocked();
+
+    return overlay;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.altKey && (e.key === 'a' || e.key === 'A')) {
+      e.preventDefault();
+      const v = buildOverlay();
+      v.classList.add('open');
+      const userInput = document.getElementById('vault-user');
+      if (userInput && document.getElementById('vault-login-view').style.display !== 'none') {
+        userInput.focus();
+      }
+    } else if (e.key === 'Escape' && overlay && overlay.classList.contains('open')) {
+      overlay.classList.remove('open');
     }
   });
 }
