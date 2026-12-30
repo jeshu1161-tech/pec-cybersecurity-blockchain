@@ -785,17 +785,43 @@ function initSecretAdminShortcut() {
     return overlay;
   }
 
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && e.altKey && (e.key === 'a' || e.key === 'A')) {
+  function openVault() {
+    const v = buildOverlay();
+    v.classList.add('open');
+    const userInput = document.getElementById('vault-user');
+    if (userInput && document.getElementById('vault-login-view').style.display !== 'none') {
+      userInput.focus();
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const isKeyA = e.code === 'KeyA' || (e.key && e.key.toLowerCase() === 'a');
+    if (e.shiftKey && e.altKey && isKeyA) {
       e.preventDefault();
-      const v = buildOverlay();
-      v.classList.add('open');
-      const userInput = document.getElementById('vault-user');
-      if (userInput && document.getElementById('vault-login-view').style.display !== 'none') {
-        userInput.focus();
-      }
+      e.stopPropagation();
+      openVault();
     } else if (e.key === 'Escape' && overlay && overlay.classList.contains('open')) {
       overlay.classList.remove('open');
     }
-  });
+  }, true);
+
+  // Backup secret trigger: 5 quick clicks on the top-left shield icon
+  const brandIcon = document.querySelector('.brand__icon');
+  if (brandIcon) {
+    let clickCount = 0;
+    let clickTimer = null;
+    brandIcon.addEventListener('click', (e) => {
+      clickCount++;
+      clearTimeout(clickTimer);
+      if (clickCount >= 5) {
+        e.preventDefault();
+        clickCount = 0;
+        openVault();
+      } else {
+        clickTimer = setTimeout(() => {
+          clickCount = 0;
+        }, 1200);
+      }
+    });
+  }
 }
