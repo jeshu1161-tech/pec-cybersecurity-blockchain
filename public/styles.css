@@ -510,8 +510,8 @@ h1, h2, h3, h4 {
 
 .hero__img-frame img {
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  height: auto;
+  display: block;
 }
 
 .hero__floating-card {
@@ -775,8 +775,8 @@ h1, h2, h3, h4 {
 
 .track-visual img {
   width: 100%;
-  aspect-ratio: 16 / 11;
-  object-fit: cover;
+  height: auto;
+  display: block;
 }
 
 .tool-tags {
