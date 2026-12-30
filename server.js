@@ -12,7 +12,12 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const Student = require('./models/Student');
-const { sendConfirmationEmail } = require('./utils/mailer');
+let sendConfirmationEmail = async () => ({ sent: false, reason: 'Mailer unavailable' });
+try {
+  ({ sendConfirmationEmail } = require('./utils/mailer'));
+} catch (err) {
+  console.warn('⚠️  Mailer load warning:', err.message);
+}
 
 const app = express();
 const PORT = process.env.PORT || 8123;

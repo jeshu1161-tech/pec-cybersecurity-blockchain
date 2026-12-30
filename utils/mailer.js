@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs');
-const PDFDocument = require('pdfkit');
+const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
 function escapeHtml(str) {
   return String(str || '')
@@ -18,194 +18,271 @@ function formatDate(date = new Date()) {
   });
 }
 
+function wrapText(text, font, fontSize, maxWidth) {
+  const words = String(text || '').split(/\s+/);
+  const lines = [];
+  let current = '';
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(test, fontSize) <= maxWidth) {
+      current = test;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
 /**
  * Generates the official PEC Cybersecurity & Blockchain Domain confirmation letter as a PDF Buffer.
+ * Uses pdf-lib (pure JS, zero external font file dependencies — safe for Vercel Serverless).
  */
-function generateConfirmationPdfBuffer(student) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 48 });
-    const chunks = [];
+async function generateConfirmationPdfBuffer(student) {
+  const pdfDoc = await PDFDocument.create();
+  const page = pdfDoc.addPage([595.28, 841.89]); // A4
+  const { width, height } = page.getSize();
 
-    doc.on('data', (chunk) => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
+  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    const pageWidth = doc.page.width;
-    const pageHeight = doc.page.height;
-    const leftX = 48;
-    const rightX = pageWidth - 48;
+  const maroon = rgb(0.545, 0.102, 0.102);
+  const darkSlate = rgb(0.059, 0.09, 0.165);
+  const bodyColor = rgb(0.118, 0.161, 0.231);
+  const muted = rgb(0.392, 0.455, 0.545);
+  const teal = rgb(0.059, 0.298, 0.361);
 
-    // 1. Official Header: Logo + College Name + Accreditation Details
+  const leftX = 48;
+  const rightX = width - 48;
+  const contentWidth = rightX - leftX;
+
+  // 1. Official Logo (if available)
+  try {
     const logoPath = path.join(__dirname, '..', 'public', 'assets', 'pec-logo.jpg');
     if (fs.existsSync(logoPath)) {
-      doc.image(logoPath, leftX, 38, { width: 68, height: 68 });
+      const logoBytes = fs.readFileSync(logoPath);
+      const logoImg = await pdfDoc.embedJpg(logoBytes);
+      page.drawImage(logoImg, { x: leftX, y: height - 106, width: 66, height: 66 });
     }
+  } catch (err) {
+    console.warn('Logo embed skipped:', err.message);
+  }
 
-    // College Title
-    doc
-      .fillColor('#8B1A1A')
-      .font('Helvetica-Bold')
-      .fontSize(20)
-      .text('PRATHYUSHA', leftX + 78, 40, { lineBreak: false });
-    doc
-      .font('Helvetica-Bold')
-      .fontSize(13.5)
-      .text('ENGINEERING COLLEGE', leftX + 78, 63, { lineBreak: false });
-    doc
-      .fillColor('#1E293B')
-      .font('Helvetica')
-      .fontSize(11.5)
-      .text('An ', leftX + 78, 82, { continued: true })
-      .fillColor('#8B1A1A')
-      .text('Autonomous', { continued: true })
-      .fillColor('#1E293B')
-      .text(' Institution');
-
-    // Vertical Divider
-    doc
-      .moveTo(leftX + 278, 38)
-      .lineTo(leftX + 278, 102)
-      .lineWidth(0.8)
-      .strokeColor('#94A3B8')
-      .stroke();
-
-    // Accreditation Text
-    doc
-      .fillColor('#64748B')
-      .font('Helvetica')
-      .fontSize(8.2)
-      .text(
-        "Approved by AICTE, New Delhi\nAffiliated to Anna University, Chennai\nAn ISO 9001:2015 Certified Institution\nAccredited by NBA\nNAAC Accredited 'A' Grade",
-        leftX + 288,
-        40,
-        { lineGap: 2.2 }
-      );
-
-    // Double Maroon Horizontal Line
-    doc
-      .moveTo(leftX, 114)
-      .lineTo(rightX, 114)
-      .lineWidth(2.2)
-      .strokeColor('#8B1A1A')
-      .stroke();
-    doc
-      .moveTo(leftX, 118)
-      .lineTo(rightX, 118)
-      .lineWidth(0.8)
-      .strokeColor('#8B1A1A')
-      .stroke();
-
-    // 2. Domain Heading
-    doc
-      .fillColor('#0F172A')
-      .font('Helvetica-Bold')
-      .fontSize(13.5)
-      .text('CYBERSECURITY AND BLOCKCHAIN DOMAIN', leftX, 136, {
-        width: rightX - leftX,
-        align: 'center',
-      });
-    doc
-      .fillColor('#64748B')
-      .font('Helvetica')
-      .fontSize(10)
-      .text('Prathyusha Engineering College (Autonomous)', leftX, 155, {
-        width: rightX - leftX,
-        align: 'center',
-      });
-
-    // 3. From & Date
-    const dateStr = formatDate(new Date());
-    doc
-      .fillColor('#1E293B')
-      .font('Helvetica')
-      .fontSize(11)
-      .text('From', leftX, 192)
-      .text('Cybersecurity and Blockchain Domain Team', leftX, 210)
-      .text('Prathyusha Engineering College (Autonomous)', leftX, 228);
-
-    doc
-      .font('Helvetica')
-      .fontSize(11)
-      .text(`Date: ${dateStr}`, rightX - 180, 192, {
-        width: 180,
-        align: 'right',
-      });
-
-    // 4. To
-    doc
-      .font('Helvetica')
-      .fontSize(11)
-      .text('To', leftX, 268)
-      .font('Helvetica-Bold')
-      .text(`${student.name}`, leftX, 286)
-      .font('Helvetica')
-      .fontSize(10)
-      .fillColor('#475569')
-      .text(
-        `${student.registerNumber}  |  ${student.department} — ${student.year}`,
-        leftX,
-        302
-      );
-
-    // 5. Subject
-    doc
-      .fillColor('#0F172A')
-      .font('Helvetica-Bold')
-      .fontSize(11)
-      .text(
-        'Subject: Official Member Confirmation - Cybersecurity and Blockchain Domain',
-        leftX,
-        336
-      );
-
-    // 6. Letter Body
-    doc
-      .fillColor('#1E293B')
-      .font('Helvetica')
-      .fontSize(11)
-      .text(`Dear ${student.name},`, leftX, 372);
-
-    doc.text(
-      'We are pleased to acknowledge the receipt of your registration and officially confirm you as a member of the Cybersecurity and Blockchain Domain.',
-      leftX,
-      400,
-      { width: rightX - leftX, lineGap: 5 }
-    );
-
-    doc.text(
-      'We warmly welcome you to our domain and look forward to your active participation, innovative ideas, and valuable contributions to our upcoming technical initiatives.',
-      leftX,
-      452,
-      { width: rightX - leftX, lineGap: 5 }
-    );
-
-    // 7. Sign-off & Signatures
-    doc
-      .fillColor('#1E293B')
-      .font('Helvetica')
-      .fontSize(11)
-      .text('Best regards,', leftX, 550);
-
-    doc
-      .font('Helvetica-Bold')
-      .fontSize(11)
-      .text('Kalaimani .M', leftX, 594)
-      .font('Helvetica')
-      .fontSize(10.5)
-      .text('FACULTY DOMAIN LEADER', leftX, 612);
-
-    doc
-      .font('Helvetica')
-      .fontSize(10.5)
-      .text('Student Champion - Jesin Milesh .M (7418431480)', leftX, 650)
-      .text('Assistant Student Champion - Jeshwanth.V (7200355299)', leftX, 668);
-
-    // 8. Bottom Accent Bars (matching official letter)
-    doc.rect(0, pageHeight - 16, pageWidth, 8).fill('#8B1A1A');
-    doc.rect(0, pageHeight - 8, pageWidth, 8).fill('#0F4C5C');
-
-    doc.end();
+  // College Header
+  page.drawText('PRATHYUSHA', {
+    x: leftX + 76,
+    y: height - 58,
+    size: 19,
+    font: fontBold,
+    color: maroon,
   });
+  page.drawText('ENGINEERING COLLEGE', {
+    x: leftX + 76,
+    y: height - 76,
+    size: 13,
+    font: fontBold,
+    color: maroon,
+  });
+  page.drawText('An Autonomous Institution', {
+    x: leftX + 76,
+    y: height - 93,
+    size: 11,
+    font: fontRegular,
+    color: darkSlate,
+  });
+
+  // Vertical Divider
+  page.drawLine({
+    start: { x: leftX + 274, y: height - 40 },
+    end: { x: leftX + 274, y: height - 102 },
+    thickness: 0.8,
+    color: muted,
+  });
+
+  // Accreditation Lines
+  const accredLines = [
+    'Approved by AICTE, New Delhi',
+    'Affiliated to Anna University, Chennai',
+    'An ISO 9001:2015 Certified Institution',
+    'Accredited by NBA',
+    "NAAC Accredited 'A' Grade",
+  ];
+  accredLines.forEach((line, idx) => {
+    page.drawText(line, {
+      x: leftX + 284,
+      y: height - 48 - idx * 12,
+      size: 8.2,
+      font: fontRegular,
+      color: muted,
+    });
+  });
+
+  // Double Maroon Line
+  page.drawLine({
+    start: { x: leftX, y: height - 114 },
+    end: { x: rightX, y: height - 114 },
+    thickness: 2.2,
+    color: maroon,
+  });
+  page.drawLine({
+    start: { x: leftX, y: height - 118 },
+    end: { x: rightX, y: height - 118 },
+    thickness: 0.8,
+    color: maroon,
+  });
+
+  // 2. Domain Title (centered)
+  const titleText = 'CYBERSECURITY AND BLOCKCHAIN DOMAIN';
+  const titleWidth = fontBold.widthOfTextAtSize(titleText, 13.5);
+  page.drawText(titleText, {
+    x: (width - titleWidth) / 2,
+    y: height - 148,
+    size: 13.5,
+    font: fontBold,
+    color: darkSlate,
+  });
+
+  const subText = 'Prathyusha Engineering College (Autonomous)';
+  const subWidth = fontRegular.widthOfTextAtSize(subText, 10);
+  page.drawText(subText, {
+    x: (width - subWidth) / 2,
+    y: height - 165,
+    size: 10,
+    font: fontRegular,
+    color: muted,
+  });
+
+  // 3. From & Date
+  let curY = height - 204;
+  page.drawText('From', { x: leftX, y: curY, size: 11, font: fontRegular, color: bodyColor });
+  const dateStr = `Date: ${formatDate(new Date())}`;
+  const dateW = fontRegular.widthOfTextAtSize(dateStr, 11);
+  page.drawText(dateStr, {
+    x: rightX - dateW,
+    y: curY,
+    size: 11,
+    font: fontRegular,
+    color: bodyColor,
+  });
+
+  page.drawText('Cybersecurity and Blockchain Domain Team', {
+    x: leftX,
+    y: curY - 18,
+    size: 11,
+    font: fontRegular,
+    color: bodyColor,
+  });
+  page.drawText('Prathyusha Engineering College (Autonomous)', {
+    x: leftX,
+    y: curY - 36,
+    size: 11,
+    font: fontRegular,
+    color: bodyColor,
+  });
+
+  // 4. To
+  curY -= 76;
+  page.drawText('To', { x: leftX, y: curY, size: 11, font: fontRegular, color: bodyColor });
+  page.drawText(String(student.name || ''), {
+    x: leftX,
+    y: curY - 18,
+    size: 11,
+    font: fontBold,
+    color: darkSlate,
+  });
+  page.drawText(`${student.registerNumber}  |  ${student.department} - ${student.year}`, {
+    x: leftX,
+    y: curY - 34,
+    size: 10,
+    font: fontRegular,
+    color: muted,
+  });
+
+  // 5. Subject
+  curY -= 68;
+  page.drawText('Subject: Official Member Confirmation - Cybersecurity and Blockchain Domain', {
+    x: leftX,
+    y: curY,
+    size: 11,
+    font: fontBold,
+    color: darkSlate,
+  });
+
+  // 6. Body
+  curY -= 36;
+  page.drawText(`Dear ${student.name},`, {
+    x: leftX,
+    y: curY,
+    size: 11,
+    font: fontRegular,
+    color: bodyColor,
+  });
+
+  curY -= 26;
+  const p1 =
+    'We are pleased to acknowledge the receipt of your registration and officially confirm you as a member of the Cybersecurity and Blockchain Domain.';
+  for (const line of wrapText(p1, fontRegular, 11, contentWidth)) {
+    page.drawText(line, { x: leftX, y: curY, size: 11, font: fontRegular, color: bodyColor });
+    curY -= 17;
+  }
+
+  curY -= 10;
+  const p2 =
+    'We warmly welcome you to our domain and look forward to your active participation, innovative ideas, and valuable contributions to our upcoming technical initiatives.';
+  for (const line of wrapText(p2, fontRegular, 11, contentWidth)) {
+    page.drawText(line, { x: leftX, y: curY, size: 11, font: fontRegular, color: bodyColor });
+    curY -= 17;
+  }
+
+  // 7. Signatures
+  curY -= 32;
+  page.drawText('Best regards,', {
+    x: leftX,
+    y: curY,
+    size: 11,
+    font: fontRegular,
+    color: bodyColor,
+  });
+
+  curY -= 42;
+  page.drawText('Kalaimani .M', {
+    x: leftX,
+    y: curY,
+    size: 11,
+    font: fontBold,
+    color: darkSlate,
+  });
+  page.drawText('FACULTY DOMAIN LEADER', {
+    x: leftX,
+    y: curY - 17,
+    size: 10.5,
+    font: fontRegular,
+    color: bodyColor,
+  });
+
+  curY -= 54;
+  page.drawText('Student Champion - Jesin Milesh .M (7418431480)', {
+    x: leftX,
+    y: curY,
+    size: 10.5,
+    font: fontRegular,
+    color: bodyColor,
+  });
+  page.drawText('Assistant Student Champion - Jeshwanth.V (7200355299)', {
+    x: leftX,
+    y: curY - 18,
+    size: 10.5,
+    font: fontRegular,
+    color: bodyColor,
+  });
+
+  // 8. Bottom Accent Bars
+  page.drawRectangle({ x: 0, y: 8, width, height: 8, color: maroon });
+  page.drawRectangle({ x: 0, y: 0, width, height: 8, color: teal });
+
+  const pdfBytes = await pdfDoc.save();
+  return Buffer.from(pdfBytes);
 }
 
 function buildConfirmationHtml(student) {
