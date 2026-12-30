@@ -179,13 +179,6 @@ function generateConfirmationPdfBuffer(student) {
       { width: rightX - leftX, lineGap: 5 }
     );
 
-    // Pass ID Note
-    doc
-      .fillColor('#0369A1')
-      .font('Helvetica-Bold')
-      .fontSize(10)
-      .text(`Domain Pass ID: ${student.passId}`, leftX, 510);
-
     // 7. Sign-off & Signatures
     doc
       .fillColor('#1E293B')
@@ -254,11 +247,7 @@ function buildConfirmationHtml(student) {
 
                 <table width="100%" cellpadding="10" cellspacing="0" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; margin:20px 0; font-size:14px;">
                   <tr>
-                    <td style="color:#64748b; width:40%;"><strong>Domain Pass ID</strong></td>
-                    <td style="color:#0284c7; font-weight:bold;">${escapeHtml(student.passId)}</td>
-                  </tr>
-                  <tr>
-                    <td style="color:#64748b;"><strong>Register Number</strong></td>
+                    <td style="color:#64748b; width:40%;"><strong>Register Number</strong></td>
                     <td>${escapeHtml(student.registerNumber)}</td>
                   </tr>
                   <tr>
@@ -318,7 +307,7 @@ async function sendConfirmationEmail(student) {
     body: JSON.stringify({
       sender: { name: senderName, email: senderEmail },
       to: [{ email: student.mailId, name: student.name }],
-      subject: `Official Member Confirmation — PEC Cybersecurity & Blockchain Domain (${student.passId})`,
+      subject: 'Official Member Confirmation — PEC Cybersecurity & Blockchain Domain',
       htmlContent: buildConfirmationHtml(student),
       attachment: [
         {
