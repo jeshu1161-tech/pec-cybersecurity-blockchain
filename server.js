@@ -12,6 +12,7 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const Student = require('./models/Student');
+const { sendConfirmationEmail } = require('./utils/mailer');
 
 const app = express();
 const PORT = process.env.PORT || 8123;
@@ -112,9 +113,15 @@ app.post('/api/registrations', async (req, res) => {
         mailId: String(mailId).trim().toLowerCase(),
       });
 
+      const emailResult = await sendConfirmationEmail(student).catch((e) => ({
+        sent: false,
+        reason: e.message,
+      }));
+
       return res.status(201).json({
         message: 'Student registered in MongoDB successfully.',
         storage: 'mongodb',
+        emailSent: emailResult.sent,
         student,
       });
     }
@@ -141,9 +148,15 @@ app.post('/api/registrations', async (req, res) => {
     records.unshift(student);
     writeFallback(records);
 
+    const emailResult = await sendConfirmationEmail(student).catch((e) => ({
+      sent: false,
+      reason: e.message,
+    }));
+
     return res.status(201).json({
       message: 'Student registered (local JSON fallback — connect MongoDB URI in .env for MongoDB storage).',
       storage: 'local-json-fallback',
+      emailSent: emailResult.sent,
       student,
     });
   } catch (err) {
