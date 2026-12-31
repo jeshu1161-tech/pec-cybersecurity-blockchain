@@ -5,6 +5,7 @@ const ALLOWED_DEPARTMENTS = [
   'IT',
   'AIDS',
   'CSE (AIML)',
+  'CSBS',
   'ECE',
   'EEE',
   'MECH',
