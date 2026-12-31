@@ -143,6 +143,12 @@ app.use(
     setHeaders: (res, filePath) => {
       if (filePath.endsWith('.html')) {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      } else if (
+        filePath.includes(`${path.sep}assets${path.sep}`) ||
+        filePath.endsWith('.min.css') ||
+        filePath.endsWith('.min.js')
+      ) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
     },
   })
@@ -272,6 +278,8 @@ function writeFallback(records) {
   fs.writeFileSync(FALLBACK_FILE, JSON.stringify(records, null, 2), 'utf8');
 }
 
+let connectPromise = null;
+
 async function connectDatabase() {
   if (mongoose.connection.readyState === 1) {
     dbConnected = true;
@@ -281,18 +289,32 @@ async function connectDatabase() {
     dbConnected = false;
     return;
   }
-  try {
-    await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 4000 });
-    dbConnected = true;
-  } catch (err) {
-    dbConnected = false;
-    logSecurityEvent({
-      eventType: 'DB_CONNECT',
-      outcome: 'FAILURE',
-      severity: 'ERROR',
-      detail: err.message,
-    });
+  if (!connectPromise) {
+    connectPromise = mongoose
+      .connect(MONGODB_URI, {
+        serverSelectionTimeoutMS: 4000,
+        socketTimeoutMS: 20000,
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        autoIndex: !IS_PROD,
+      })
+      .then(() => {
+        dbConnected = true;
+      })
+      .catch((err) => {
+        dbConnected = false;
+        logSecurityEvent({
+          eventType: 'DB_CONNECT',
+          outcome: 'FAILURE',
+          severity: 'ERROR',
+          detail: err.message,
+        });
+      })
+      .finally(() => {
+        connectPromise = null;
+      });
   }
+  await connectPromise;
 }
 
 app.use('/api', async (req, res, next) => {

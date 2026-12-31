@@ -60,4 +60,7 @@ const hackathonSchema = new mongoose.Schema(
   }
 );
 
+hackathonSchema.index({ memberId: 1, createdAt: -1 });
+hackathonSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('Hackathon', hackathonSchema);

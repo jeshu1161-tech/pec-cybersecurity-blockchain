@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Member Portal | Cyber Security &amp; Block Chain — PEC</title>
   <meta name="description" content="Log in with your Unique Member ID and Mail ID to submit your hackathon participation details and certificates." />
-  <link rel="icon" type="image/png" href="assets/domain-logo.png" />
+  <link rel="icon" type="image/webp" href="assets/domain-logo.webp" />
+  <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+  <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.min.css?v=2" />
   <style>
     .portal-login-card {
       max-width: 460px;
@@ -113,7 +115,10 @@
     <div class="container navbar__inner">
       <a href="index.html" class="brand">
         <div class="brand__icon" aria-hidden="true" style="overflow: hidden; padding: 3px; background: #ffffff;">
-          <img src="assets/domain-logo.png" alt="Cyber Security & Block Chain Logo" style="width: 100%; height: 100%; object-fit: contain;" />
+          <picture>
+            <source srcset="assets/domain-logo.webp" type="image/webp" />
+            <img src="assets/domain-logo.png" alt="Cyber Security & Block Chain Logo" width="42" height="42" decoding="async" style="width: 100%; height: 100%; object-fit: contain;" />
+          </picture>
         </div>
         <div class="brand__text">
           <span class="brand__title">Cyber Security &amp; Block Chain</span>
@@ -263,7 +268,10 @@
   <footer class="footer">
     <div class="container footer__inner">
       <div style="display: flex; align-items: center; gap: 14px;">
-        <img src="assets/pec-logo.jpg" alt="PEC Logo" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(245, 158, 11, 0.45);" />
+        <picture>
+          <source srcset="assets/pec-logo.webp" type="image/webp" />
+          <img src="assets/pec-logo.jpg" alt="PEC Logo" width="44" height="44" loading="lazy" decoding="async" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(245, 158, 11, 0.45);" />
+        </picture>
         <div>
           <strong>Prathyusha Engineering College</strong> (An Autonomous Institution • Estd. 2001)<br />
           <span style="font-size: 0.85rem; color: var(--text-secondary);">College Hackathon Domain — Cyber Security &amp; Block Chain</span>
@@ -276,7 +284,7 @@
     </div>
   </footer>
 
-  <script src="script.js"></script>
-  <script src="portal.js"></script>
+  <script src="script.min.js?v=2" defer></script>
+  <script src="portal.min.js?v=2" defer></script>
 </body>
 </html>

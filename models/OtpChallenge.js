@@ -47,4 +47,6 @@ const otpChallengeSchema = new mongoose.Schema(
   }
 );
 
+otpChallengeSchema.index({ mailId: 1, purpose: 1, createdAt: -1 });
+
 module.exports = mongoose.model('OtpChallenge', otpChallengeSchema);

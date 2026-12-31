@@ -47,4 +47,6 @@ const studentSchema = new mongoose.Schema(
   }
 );
 
+studentSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('Student', studentSchema);
