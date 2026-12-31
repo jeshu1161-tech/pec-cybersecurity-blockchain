@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Member Portal | Cyber Security &amp; Block Chain — PEC</title>
   <meta name="description" content="Log in with your Unique Member ID and Mail ID to submit your hackathon participation details and certificates." />
+  <link rel="icon" type="image/png" href="assets/domain-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -149,9 +150,9 @@
           Enter the <strong>Unique Member ID</strong> from your confirmation email and your registered <strong>Mail ID</strong>.
         </p>
 
-        <div id="member-login-err" class="alert-box"></div>
+        <div id="member-login-err" class="alert-box" role="alert" aria-live="polite"></div>
 
-        <form id="member-login-form" style="text-align: left;">
+        <form id="member-login-form" method="post" action="/api/member/login" style="text-align: left;">
           <div class="form-group">
             <label for="memberId">Unique Member ID <span class="req">*</span></label>
             <input type="text" id="memberId" class="form-control" placeholder="e.g., PEC-CB-26-1234" required />
@@ -199,9 +200,9 @@
               Log your hackathon participation and upload your certificate (PDF, JPG, or PNG, max 3 MB).
             </p>
 
-            <div id="hack-msg-box" class="alert-box"></div>
+            <div id="hack-msg-box" class="alert-box" role="status" aria-live="polite"></div>
 
-            <form id="hackathon-submit-form">
+            <form id="hackathon-submit-form" method="post" action="/api/member/hackathons">
               <div class="form-group">
                 <label for="hackathonName">Hackathon Name <span class="req">*</span></label>
                 <input type="text" id="hackathonName" class="form-control" placeholder="e.g., Smart India Hackathon 2026" required />
@@ -268,227 +269,14 @@
           <span style="font-size: 0.85rem; color: var(--text-secondary);">College Hackathon Domain — Cyber Security &amp; Block Chain</span>
         </div>
       </div>
-      <div class="footer__values">Curiosity • Creativity • Cyber Resilience</div>
+      <div class="footer__values">
+        Curiosity • Creativity • Cyber Resilience
+        <span style="margin-left: 12px;"><a href="privacy.html" style="color: var(--text-secondary); text-decoration: underline;">Privacy Notice</a></span>
+      </div>
     </div>
   </footer>
 
   <script src="script.js"></script>
-  <script>
-    const MEMBER_TOKEN_KEY = 'pec_member_token';
-    const MEMBER_INFO_KEY = 'pec_member_info';
-
-    const loginView = document.getElementById('member-login-view');
-    const dashView = document.getElementById('member-dashboard-view');
-    const logoutBtn = document.getElementById('member-logout-btn');
-    const loginErr = document.getElementById('member-login-err');
-    const hackMsgBox = document.getElementById('hack-msg-box');
-
-    function escapePortalHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function showMemberLogin() {
-      sessionStorage.removeItem(MEMBER_TOKEN_KEY);
-      sessionStorage.removeItem(MEMBER_INFO_KEY);
-      loginView.style.display = 'block';
-      dashView.style.display = 'none';
-      logoutBtn.style.display = 'none';
-    }
-
-    function showMemberDashboard() {
-      const info = JSON.parse(sessionStorage.getItem(MEMBER_INFO_KEY) || '{}');
-      document.getElementById('dash-member-id').textContent = info.memberId || '';
-      document.getElementById('dash-member-name').textContent = info.name || 'Member';
-      document.getElementById('dash-member-meta').textContent = `${info.registerNumber || ''} • ${info.department || ''} (${info.year || ''}) • ${info.mailId || ''}`;
-      loginView.style.display = 'none';
-      dashView.style.display = 'block';
-      logoutBtn.style.display = 'inline-flex';
-      loadMyHackathons();
-    }
-
-    async function loadMyHackathons() {
-      const token = sessionStorage.getItem(MEMBER_TOKEN_KEY);
-      if (!token) return showMemberLogin();
-      const tbody = document.getElementById('my-hacks-tbody');
-      try {
-        const res = await fetch('/api/member/hackathons', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.status === 401) return showMemberLogin();
-        const data = await res.json();
-        const list = data.hackathons || [];
-        if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;">No hackathons submitted yet.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = list
-          .map(
-            (h) => `
-          <tr>
-            <td style="color:var(--text-primary);font-weight:600;">${escapePortalHtml(h.hackathonName)}</td>
-            <td>${escapePortalHtml(h.hackathonVenue)}</td>
-            <td>${escapePortalHtml(h.hackathonDate)}</td>
-            <td><a href="${escapePortalHtml(h.certificateData)}" download="${escapePortalHtml(h.certificateName)}" class="btn btn--secondary btn--sm">View / Download</a></td>
-          </tr>`
-          )
-          .join('');
-      } catch {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#fca5a5;">Failed to load submissions.</td></tr>';
-      }
-    }
-
-    let portalChallengeToken = '';
-    const portalSendOtpBtn = document.getElementById('portal-send-otp-btn');
-    const portalOtpGroup = document.getElementById('portal-otp-group');
-
-    portalSendOtpBtn.addEventListener('click', async () => {
-      loginErr.className = 'alert-box';
-      const memberId = document.getElementById('memberId').value.trim();
-      const mailId = document.getElementById('memberMailId').value.trim();
-      if (!memberId || !mailId) {
-        loginErr.textContent = 'Enter both your Unique Member ID and Mail ID first.';
-        loginErr.className = 'alert-box error';
-        return;
-      }
-      portalSendOtpBtn.disabled = true;
-      portalSendOtpBtn.textContent = 'Sending...';
-      try {
-        const res = await fetch('/api/otp/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ memberId, mailId, purpose: 'portal' }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          loginErr.textContent = data.error || 'Could not send verification code.';
-          loginErr.className = 'alert-box error';
-          portalSendOtpBtn.disabled = false;
-          portalSendOtpBtn.textContent = 'Verify';
-          return;
-        }
-        portalChallengeToken = data.challengeToken;
-        portalOtpGroup.style.display = 'flex';
-        document.getElementById('portalOtpCode').required = true;
-        document.getElementById('portalOtpCode').focus();
-        loginErr.textContent = `Verification code sent to ${mailId}. Check your inbox.`;
-        loginErr.className = 'alert-box success';
-        portalSendOtpBtn.disabled = false;
-        portalSendOtpBtn.textContent = 'Resend';
-      } catch {
-        loginErr.textContent = 'Network error sending verification code.';
-        loginErr.className = 'alert-box error';
-        portalSendOtpBtn.disabled = false;
-        portalSendOtpBtn.textContent = 'Verify';
-      }
-    });
-
-    document.getElementById('member-login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      loginErr.className = 'alert-box';
-      const memberId = document.getElementById('memberId').value.trim();
-      const mailId = document.getElementById('memberMailId').value.trim();
-      const code = document.getElementById('portalOtpCode').value.trim();
-
-      if (!portalChallengeToken || !code) {
-        loginErr.textContent = 'Please click Verify next to Mail ID and enter the 6-digit code first.';
-        loginErr.className = 'alert-box error';
-        return;
-      }
-
-      const btn = document.getElementById('member-login-btn');
-      btn.disabled = true;
-      btn.textContent = 'Verifying & Signing in...';
-
-      try {
-        const res = await fetch('/api/member/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ memberId, mailId, code, challengeToken: portalChallengeToken }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          loginErr.textContent = data.error || 'Invalid credentials.';
-          loginErr.className = 'alert-box error';
-          return;
-        }
-        sessionStorage.setItem(MEMBER_TOKEN_KEY, data.token);
-        sessionStorage.setItem(MEMBER_INFO_KEY, JSON.stringify(data.member));
-        showMemberDashboard();
-      } catch {
-        loginErr.textContent = 'Network error. Please try again.';
-        loginErr.className = 'alert-box error';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Sign In to Member Portal';
-      }
-    });
-
-    document.getElementById('hackathon-submit-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      hackMsgBox.className = 'alert-box';
-      const fileInput = document.getElementById('certificateFile');
-      const file = fileInput.files[0];
-      if (!file) return;
-
-      if (file.size > 3 * 1024 * 1024) {
-        hackMsgBox.textContent = 'Certificate file must be under 3 MB.';
-        hackMsgBox.className = 'alert-box error';
-        return;
-      }
-
-      const btn = document.getElementById('hack-submit-btn');
-      btn.disabled = true;
-      btn.textContent = 'Uploading...';
-
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const res = await fetch('/api/member/hackathons', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${sessionStorage.getItem(MEMBER_TOKEN_KEY)}`,
-            },
-            body: JSON.stringify({
-              hackathonName: document.getElementById('hackathonName').value.trim(),
-              hackathonVenue: document.getElementById('hackathonVenue').value.trim(),
-              hackathonDate: document.getElementById('hackathonDate').value,
-              certificateName: file.name,
-              certificateType: file.type || 'application/pdf',
-              certificateData: reader.result,
-            }),
-          });
-          if (res.status === 401) return showMemberLogin();
-          const data = await res.json();
-          if (!res.ok) {
-            hackMsgBox.textContent = data.error || 'Submission failed.';
-            hackMsgBox.className = 'alert-box error';
-            return;
-          }
-          hackMsgBox.textContent = 'Hackathon details and certificate submitted successfully!';
-          hackMsgBox.className = 'alert-box success';
-          e.target.reset();
-          loadMyHackathons();
-        } catch {
-          hackMsgBox.textContent = 'Network error while uploading.';
-          hackMsgBox.className = 'alert-box error';
-        } finally {
-          btn.disabled = false;
-          btn.textContent = 'Submit Hackathon & Certificate';
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-
-    logoutBtn.addEventListener('click', showMemberLogin);
-    document.getElementById('refresh-my-hacks').addEventListener('click', loadMyHackathons);
-
-    if (sessionStorage.getItem(MEMBER_TOKEN_KEY)) showMemberDashboard();
-    else showMemberLogin();
-  </script>
+  <script src="portal.js"></script>
 </body>
 </html>

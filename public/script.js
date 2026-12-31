@@ -275,59 +275,6 @@ function initRegistrationPage() {
     return checked ? checked.value : '';
   }
 
-  async function loadDirectory() {
-    const tbody = document.getElementById('directory-tbody');
-    const countEl = document.getElementById('reg-count-display');
-    try {
-      const res = await fetch('/api/registrations');
-      const data = await res.json();
-      const students = data.students || [];
-
-      if (countEl) countEl.textContent = students.length;
-
-      if (!tbody) return;
-      if (!students.length) {
-        tbody.innerHTML =
-          '<tr><td colspan="7" style="text-align:center; padding:24px;">No students registered yet. Be the first to join!</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = students
-        .map(
-          (s) => `
-          <tr>
-            <td class="mono" style="color: var(--cyan); font-weight:600;">${escapeHtml(s.passId)}</td>
-            <td style="color: var(--text-primary); font-weight:600;">${escapeHtml(s.name)}</td>
-            <td>${escapeHtml(s.year)}</td>
-            <td>${escapeHtml(s.department)}</td>
-            <td class="mono">${escapeHtml(s.registerNumber)}</td>
-            <td>${escapeHtml(s.phoneNumber)}</td>
-            <td>${escapeHtml(s.mailId)}</td>
-          </tr>
-        `
-        )
-        .join('');
-    } catch {
-      if (tbody) {
-        tbody.innerHTML =
-          '<tr><td colspan="7" style="text-align:center; padding:24px; color:#fca5a5;">Unable to load directory from server.</td></tr>';
-      }
-    }
-  }
-
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  loadDirectory();
-
-  const refreshBtn = document.getElementById('refresh-directory-btn');
-  if (refreshBtn) refreshBtn.addEventListener('click', loadDirectory);
-
   if (closeModalBtn && modal) {
     closeModalBtn.addEventListener('click', () => {
       modal.classList.remove('open');
@@ -387,7 +334,6 @@ function initRegistrationPage() {
         sendOtpBtn.disabled = false;
         sendOtpBtn.textContent = 'Verify';
       }
-      loadDirectory();
     } catch {
       errorBanner.textContent = 'Network error: Could not reach the registration server.';
       errorBanner.className = 'alert-banner error';
@@ -401,16 +347,39 @@ function initRegistrationPage() {
 
 /* 6. Secret Admin Vault (Opens ONLY on Ctrl + Shift + Alt + A) */
 function initSecretAdminShortcut() {
-  const TOKEN_KEY = 'pec_admin_token';
   let overlay = null;
   let allStudents = [];
+  let allHackathons = [];
+  let adminCsrfToken = '';
 
-  function escapeVaultHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function getCookie(name) {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  function getCsrf() {
+    return adminCsrfToken || getCookie('pec_csrf');
+  }
+
+  function createCell(text, styles = {}, className = '') {
+    const td = document.createElement('td');
+    if (className) td.className = className;
+    Object.assign(td.style, styles);
+    td.textContent = text == null || text === '' ? '—' : String(text);
+    return td;
+  }
+
+  function renderMessageRow(tbody, colSpan, text, color = '') {
+    tbody.textContent = '';
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = colSpan;
+    td.style.textAlign = 'center';
+    td.style.padding = '24px';
+    if (color) td.style.color = color;
+    td.textContent = text;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
   }
 
   function buildOverlay() {
@@ -541,7 +510,7 @@ function initSecretAdminShortcut() {
     }
 
     function showLocked() {
-      sessionStorage.removeItem(TOKEN_KEY);
+      adminCsrfToken = '';
       loginView.style.display = 'block';
       dashView.style.display = 'none';
     }
@@ -550,52 +519,48 @@ function initSecretAdminShortcut() {
       document.getElementById('vault-total').textContent = list.length;
       const tbody = document.getElementById('vault-tbody');
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;">No registrations found.</td></tr>';
+        renderMessageRow(tbody, 9, 'No registrations found.');
         return;
       }
-      tbody.innerHTML = list
-        .map((s) => {
-          const rid = s._id || s.passId;
-          const dt = s.createdAt ? new Date(s.createdAt).toLocaleString() : '—';
-          return `
-            <tr>
-              <td class="mono" style="color:var(--cyan);font-weight:600;">${escapeVaultHtml(s.passId)}</td>
-              <td style="color:var(--text-primary);font-weight:600;">${escapeVaultHtml(s.name)}</td>
-              <td>${escapeVaultHtml(s.year)}</td>
-              <td>${escapeVaultHtml(s.department)}</td>
-              <td class="mono">${escapeVaultHtml(s.registerNumber)}</td>
-              <td>${escapeVaultHtml(s.phoneNumber)}</td>
-              <td>${escapeVaultHtml(s.mailId)}</td>
-              <td style="font-size:0.78rem;">${escapeVaultHtml(dt)}</td>
-              <td><button type="button" class="btn--danger" data-del-id="${escapeVaultHtml(rid)}" data-del-name="${escapeVaultHtml(s.name)}">Delete</button></td>
-            </tr>
-          `;
-        })
-        .join('');
+      tbody.textContent = '';
+      list.forEach((s) => {
+        const rid = s._id || s.passId;
+        const dt = s.createdAt ? new Date(s.createdAt).toLocaleString() : '—';
+        const tr = document.createElement('tr');
+        tr.appendChild(createCell(s.passId, { color: 'var(--cyan)', fontWeight: '600' }, 'mono'));
+        tr.appendChild(createCell(s.name, { color: 'var(--text-primary)', fontWeight: '600' }));
+        tr.appendChild(createCell(s.year));
+        tr.appendChild(createCell(s.department));
+        tr.appendChild(createCell(s.registerNumber, {}, 'mono'));
+        tr.appendChild(createCell(s.phoneNumber));
+        tr.appendChild(createCell(s.mailId));
+        tr.appendChild(createCell(dt, { fontSize: '0.78rem' }));
 
-      tbody.querySelectorAll('[data-del-id]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const id = btn.getAttribute('data-del-id');
-          const name = btn.getAttribute('data-del-name');
-          if (!confirm(`Delete "${name}" from MongoDB? This cannot be undone.`)) return;
-          const res = await fetch(`/api/registrations/${encodeURIComponent(id)}`, {
+        const actionTd = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn--danger';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete "${s.name}" from MongoDB? This cannot be undone.`)) return;
+          const res = await fetch(`/api/registrations/${encodeURIComponent(rid)}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${getToken()}` },
+            credentials: 'same-origin',
+            headers: { 'X-CSRF-Token': getCsrf() },
           });
           if (res.status === 401) return showLocked();
           if (res.ok) fetchRecords();
           else alert('Failed to delete record.');
         });
+        actionTd.appendChild(delBtn);
+        tr.appendChild(actionTd);
+        tbody.appendChild(tr);
       });
     }
 
     async function fetchRecords() {
-      const token = getToken();
-      if (!token) return showLocked();
       try {
-        const res = await fetch('/api/registrations', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch('/api/registrations', { credentials: 'same-origin' });
         if (res.status === 401) return showLocked();
         const data = await res.json();
         allStudents = data.students || [];
@@ -613,87 +578,101 @@ function initSecretAdminShortcut() {
             : allStudents
         );
       } catch {
-        document.getElementById('vault-tbody').innerHTML =
-          '<tr><td colspan="9" style="text-align:center;padding:24px;color:#fca5a5;">Failed to load records.</td></tr>';
+        renderMessageRow(document.getElementById('vault-tbody'), 9, 'Failed to load records.', '#fca5a5');
       }
     }
-
-    let allHackathons = [];
 
     function renderHackathonRows(list) {
       const tbody = document.getElementById('vault-hack-tbody');
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;">No hackathon submissions yet.</td></tr>';
+        renderMessageRow(tbody, 8, 'No hackathon submissions yet.');
         return;
       }
-      tbody.innerHTML = list
-        .map((h) => `
-          <tr>
-            <td class="mono" style="color:var(--cyan);font-weight:600;">${escapeVaultHtml(h.memberId)}</td>
-            <td style="color:var(--text-primary);font-weight:600;">${escapeVaultHtml(h.studentName)}</td>
-            <td class="mono">${escapeVaultHtml(h.registerNumber)}</td>
-            <td style="color:var(--text-primary);">${escapeVaultHtml(h.hackathonName)}</td>
-            <td>${escapeVaultHtml(h.hackathonVenue)}</td>
-            <td>${escapeVaultHtml(h.hackathonDate)}</td>
-            <td>
-              <button type="button" class="btn btn--secondary btn--sm" data-view-cert="${escapeVaultHtml(h._id)}">View Certificate</button>
-            </td>
-            <td>
-              <button type="button" class="btn--danger" data-del-hack="${escapeVaultHtml(h._id)}" data-del-hname="${escapeVaultHtml(h.hackathonName)}">Delete</button>
-            </td>
-          </tr>
-        `)
-        .join('');
+      tbody.textContent = '';
+      list.forEach((h) => {
+        const tr = document.createElement('tr');
+        tr.appendChild(createCell(h.memberId, { color: 'var(--cyan)', fontWeight: '600' }, 'mono'));
+        tr.appendChild(createCell(h.studentName, { color: 'var(--text-primary)', fontWeight: '600' }));
+        tr.appendChild(createCell(h.registerNumber, {}, 'mono'));
+        tr.appendChild(createCell(h.hackathonName, { color: 'var(--text-primary)' }));
+        tr.appendChild(createCell(h.hackathonVenue));
+        tr.appendChild(createCell(h.hackathonDate));
 
-      tbody.querySelectorAll('[data-view-cert]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const item = allHackathons.find((x) => x._id === btn.getAttribute('data-view-cert'));
-          if (!item) return;
+        const certTd = document.createElement('td');
+        const viewBtn = document.createElement('button');
+        viewBtn.type = 'button';
+        viewBtn.className = 'btn btn--secondary btn--sm';
+        viewBtn.textContent = 'View Certificate';
+        viewBtn.addEventListener('click', () => {
           const modal = document.getElementById('cert-preview-modal');
           const body = document.getElementById('cert-modal-body');
           const dl = document.getElementById('cert-modal-download');
-          document.getElementById('cert-modal-title').textContent = `${item.studentName} — ${item.hackathonName}`;
-          dl.href = item.certificateData;
-          dl.download = item.certificateName || 'certificate';
-          if ((item.certificateType || '').includes('pdf') || (item.certificateData || '').startsWith('data:application/pdf')) {
-            body.innerHTML = `<iframe src="${item.certificateData}" style="width:100%;height:560px;border:none;border-radius:8px;"></iframe>`;
+          const certUrl = `/api/admin/hackathons/${encodeURIComponent(h._id)}/certificate`;
+          document.getElementById('cert-modal-title').textContent = `${h.studentName} — ${h.hackathonName}`;
+          dl.href = `${certUrl}?download=1`;
+          dl.download = h.certificateName || 'certificate';
+
+          body.textContent = '';
+          if ((h.certificateType || '').includes('pdf')) {
+            const iframe = document.createElement('iframe');
+            iframe.src = certUrl;
+            iframe.title = 'Certificate PDF Preview';
+            iframe.style.width = '100%';
+            iframe.style.height = '560px';
+            iframe.style.border = 'none';
+            iframe.style.borderRadius = '8px';
+            body.appendChild(iframe);
           } else {
-            body.innerHTML = `<img src="${item.certificateData}" alt="Certificate" style="max-width:100%;max-height:560px;margin:0 auto;border-radius:8px;" />`;
+            const img = document.createElement('img');
+            img.src = certUrl;
+            img.alt = 'Student Hackathon Certificate';
+            img.style.maxWidth = '100%';
+            img.style.maxHeight = '560px';
+            img.style.margin = '0 auto';
+            img.style.borderRadius = '8px';
+            body.appendChild(img);
           }
           modal.style.display = 'block';
         });
-      });
+        certTd.appendChild(viewBtn);
+        tr.appendChild(certTd);
 
-      tbody.querySelectorAll('[data-del-hack]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const id = btn.getAttribute('data-del-hack');
-          const hname = btn.getAttribute('data-del-hname');
-          if (!confirm(`Delete hackathon submission "${hname}" from MongoDB?`)) return;
-          const res = await fetch(`/api/admin/hackathons/${encodeURIComponent(id)}`, {
+        const delTd = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn--danger';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete hackathon submission "${h.hackathonName}" from MongoDB?`)) return;
+          const res = await fetch(`/api/admin/hackathons/${encodeURIComponent(h._id)}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${getToken()}` },
+            credentials: 'same-origin',
+            headers: { 'X-CSRF-Token': getCsrf() },
           });
           if (res.status === 401) return showLocked();
           if (res.ok) fetchHackathons();
           else alert('Failed to delete hackathon submission.');
         });
+        delTd.appendChild(delBtn);
+        tr.appendChild(delTd);
+        tbody.appendChild(tr);
       });
     }
 
     async function fetchHackathons() {
-      const token = getToken();
-      if (!token) return showLocked();
       try {
-        const res = await fetch('/api/admin/hackathons', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch('/api/admin/hackathons', { credentials: 'same-origin' });
         if (res.status === 401) return showLocked();
         const data = await res.json();
         allHackathons = data.hackathons || [];
         renderHackathonRows(allHackathons);
       } catch {
-        document.getElementById('vault-hack-tbody').innerHTML =
-          '<tr><td colspan="8" style="text-align:center;padding:24px;color:#fca5a5;">Failed to load hackathon submissions.</td></tr>';
+        renderMessageRow(
+          document.getElementById('vault-hack-tbody'),
+          8,
+          'Failed to load hackathon submissions.',
+          '#fca5a5'
+        );
       }
     }
 
@@ -734,6 +713,7 @@ function initSecretAdminShortcut() {
       try {
         const res = await fetch('/api/admin/login', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password }),
         });
@@ -743,7 +723,7 @@ function initSecretAdminShortcut() {
           loginErr.style.display = 'block';
           return;
         }
-        sessionStorage.setItem(TOKEN_KEY, data.token);
+        adminCsrfToken = data.csrfToken || '';
         loginForm.reset();
         showDashboard();
       } catch {
@@ -758,7 +738,16 @@ function initSecretAdminShortcut() {
     document.getElementById('vault-close-btn').addEventListener('click', () => {
       overlay.classList.remove('open');
     });
-    document.getElementById('vault-logout-btn').addEventListener('click', showLocked);
+    document.getElementById('vault-logout-btn').addEventListener('click', async () => {
+      try {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-Token': getCsrf() },
+        });
+      } catch {}
+      showLocked();
+    });
     document.getElementById('vault-refresh-btn').addEventListener('click', fetchRecords);
     searchInput.addEventListener('input', () => {
       const q = (searchInput.value || '').trim().toLowerCase();
@@ -773,14 +762,45 @@ function initSecretAdminShortcut() {
           : allStudents
       );
     });
-    document.getElementById('vault-export-btn').addEventListener('click', () => {
-      const token = getToken();
-      if (!token) return showLocked();
-      window.location.href = `/api/registrations/export?token=${encodeURIComponent(token)}`;
+    document.getElementById('vault-export-btn').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/registrations/export', {
+          method: 'GET',
+          credentials: 'same-origin',
+        });
+        if (res.status === 401) return showLocked();
+        if (!res.ok) {
+          alert('Failed to export CSV.');
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pec-cybersecurity-blockchain-students.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch {
+        alert('Network error while exporting CSV.');
+      }
     });
 
-    if (getToken()) showDashboard();
-    else showLocked();
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/session', { credentials: 'same-origin' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.authenticated) {
+            adminCsrfToken = data.csrfToken || '';
+            showDashboard();
+            return;
+          }
+        }
+      } catch {}
+      showLocked();
+    })();
 
     return overlay;
   }

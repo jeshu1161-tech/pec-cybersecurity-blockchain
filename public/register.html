@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Student Registration | Cyber Security &amp; Block Chain — PEC</title>
   <meta name="description" content="Register for the Cyber Security & Block Chain Hackathon Domain at Prathyusha Engineering College. Get your Digital Pass and qualify for 10 Internal Marks." />
+  <link rel="icon" type="image/png" href="assets/domain-logo.png" />
+  <link rel="canonical" href="https://pec-cybersecurity-blockchain.vercel.app/register.html" />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -287,9 +289,9 @@
             Fill in all 6 required details below to register in the database.
           </p>
 
-          <div id="form-error-banner" class="alert-banner"></div>
+          <div id="form-error-banner" class="alert-banner" role="alert" aria-live="polite"></div>
 
-          <form id="domain-reg-form">
+          <form id="domain-reg-form" method="post" action="/api/registrations">
             <div class="form-grid">
               <!-- 1. Name -->
               <div class="form-group form-group--full">
@@ -358,10 +360,10 @@
 
                 <!-- OTP Verification Box -->
                 <div id="reg-otp-box" style="display: none; margin-top: 10px; padding: 14px; border-radius: 10px; background: rgba(0, 229, 255, 0.06); border: 1px dashed rgba(0, 229, 255, 0.35);">
-                  <div style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 8px;" id="reg-otp-msg">
+                  <label for="reg-otp-code" style="display:block; font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 8px;" id="reg-otp-msg" aria-live="polite">
                     Enter the 6-digit verification code sent to your Mail ID:
-                  </div>
-                  <div style="display: flex; gap: 10px;">
+                  </label>
+                  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <input type="text" id="reg-otp-code" class="form-control mono" placeholder="6-digit code" maxlength="6" style="max-width: 180px; letter-spacing: 3px;" />
                     <button type="button" id="confirm-reg-otp-btn" class="btn btn--primary btn--sm">Confirm Code</button>
                   </div>
@@ -423,6 +425,7 @@
       </div>
       <div class="footer__values">
         Curiosity • Creativity • Cyber Resilience
+        <span style="margin-left: 12px;"><a href="privacy.html" style="color: var(--text-secondary); text-decoration: underline;">Privacy Notice</a></span>
       </div>
       <div>
         <a href="index.html" class="btn btn--secondary btn--sm">Domain Overview</a>

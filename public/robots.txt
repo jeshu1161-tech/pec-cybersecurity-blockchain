@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /register.html
+Allow: /portal.html
+Allow: /privacy.html
+Disallow: /api/
+
+Sitemap: https://pec-cybersecurity-blockchain.vercel.app/sitemap.xml
