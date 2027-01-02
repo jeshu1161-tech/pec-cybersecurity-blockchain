@@ -5,6 +5,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initHeroCanvas();
+  initHeroOrbitAnimation();
   initTrackTabs();
   initFaqAccordion();
   initRegistrationPage();
@@ -844,4 +845,153 @@ function initSecretAdminShortcut() {
       }
     });
   }
+}
+
+/* 7. Circular 3D Blockchain Orbit Animation Around Hero Globe */
+function initHeroOrbitAnimation() {
+  const canvas = document.getElementById('hero-orbit-canvas');
+  if (!canvas) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+
+  const ctx = canvas.getContext('2d');
+  let w = 0;
+  let h = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    w = canvas.offsetWidth;
+    h = canvas.offsetHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  const orbits = [
+    { rx: 0.39, ry: 0.145, tilt: -0.26, speed: 0.00055, count: 6, color: '#00e5ff' },
+    { rx: 0.35, ry: 0.135, tilt: 0.34, speed: -0.00042, count: 5, color: '#10b981' },
+  ];
+
+  function drawIsoCube(x, y, size, alpha, glowColor) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 14;
+
+    const s = size;
+    const hY = s * 0.52;
+    const hX = s * 0.86;
+
+    // Top face
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.lineTo(hX, -hY);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-hX, -hY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.32)';
+    ctx.fill();
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    // Left face
+    ctx.beginPath();
+    ctx.moveTo(-hX, -hY);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(0, s);
+    ctx.lineTo(-hX, hY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.24)';
+    ctx.fill();
+    ctx.stroke();
+
+    // Right face
+    ctx.beginPath();
+    ctx.moveTo(hX, -hY);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(0, s);
+    ctx.lineTo(hX, hY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.26)';
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function render(time) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w * 0.55;
+    const cy = h * 0.5;
+
+    for (const orb of orbits) {
+      const rx = w * orb.rx;
+      const ry = h * orb.ry;
+      const cosT = Math.cos(orb.tilt);
+      const sinT = Math.sin(orb.tilt);
+
+      // Draw orbital chain ring
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(orb.tilt);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = orb.color === '#00e5ff' ? 'rgba(0, 229, 255, 0.28)' : 'rgba(16, 185, 129, 0.24)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([6, 6]);
+      ctx.lineDashOffset = -(time * orb.speed * 40);
+      ctx.stroke();
+      ctx.restore();
+
+      // Compute orbiting cube positions
+      const pts = [];
+      for (let i = 0; i < orb.count; i++) {
+        const angle = time * orb.speed + (i * Math.PI * 2) / orb.count;
+        const lx = Math.cos(angle) * rx;
+        const ly = Math.sin(angle) * ry;
+        const gx = cx + lx * cosT - ly * sinT;
+        const gy = cy + lx * sinT + ly * cosT;
+        const depth = Math.sin(angle); // -1 (back) to +1 (front)
+        pts.push({ x: gx, y: gy, depth });
+      }
+
+      // Draw connecting chain links between adjacent cubes
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        const avgDepth = (a.depth + b.depth) * 0.5;
+        ctx.save();
+        ctx.strokeStyle =
+          orb.color === '#00e5ff'
+            ? `rgba(0, 229, 255, ${0.14 + (avgDepth + 1) * 0.16})`
+            : `rgba(16, 185, 129, ${0.12 + (avgDepth + 1) * 0.15})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw isometric blockchain cubes sorted back-to-front
+      pts.sort((a, b) => a.depth - b.depth);
+      for (const p of pts) {
+        const scale = 7.5 + (p.depth + 1) * 3.2;
+        const alpha = 0.35 + (p.depth + 1) * 0.32;
+        drawIsoCube(p.x, p.y, scale, Math.min(0.98, alpha), orb.color);
+      }
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
 }

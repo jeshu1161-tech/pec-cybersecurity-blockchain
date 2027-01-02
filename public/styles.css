@@ -499,24 +499,57 @@ h1, h2, h3, h4 {
   color: var(--text-secondary);
 }
 
-/* Hero Visual */
+/* Hero Visual — Borderless, Enlarged & Animated */
 .hero__visual {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hero__img-frame {
   position: relative;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  border: 1px solid var(--border-cyan);
-  box-shadow: var(--shadow-card), var(--shadow-cyan);
-  background: var(--bg-slate);
+  width: 118%;
+  max-width: 720px;
+  margin-left: -4%;
+  margin-right: -14%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
 }
 
 .hero__img-frame img {
   width: 100%;
   height: auto;
   display: block;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse 60% 62% at 57% 50%, #000 38%, rgba(0, 0, 0, 0.75) 56%, transparent 78%);
+  mask-image: radial-gradient(ellipse 60% 62% at 57% 50%, #000 38%, rgba(0, 0, 0, 0.75) 56%, transparent 78%);
+  animation: heroFloat 6s ease-in-out infinite;
+}
+
+.hero__orbit-canvas {
+  position: absolute;
+  inset: -6% -4%;
+  width: 108%;
+  height: 112%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@media (max-width: 992px) {
+  .hero__img-frame {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
 }
 
 .hero__floating-card {
