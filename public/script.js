@@ -463,6 +463,28 @@ function initSecretAdminShortcut() {
           </div>
 
           <div id="vault-panel-hackathons" class="admin-table-card" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <label for="vault-hack-month" style="font-size:0.85rem;color:var(--text-secondary);font-weight:600;">Filter by Month:</label>
+                <select id="vault-hack-month" class="admin-search" style="min-width:170px;">
+                  <option value="all">All Months</option>
+                  <option value="0">January</option>
+                  <option value="1">February</option>
+                  <option value="2">March</option>
+                  <option value="3">April</option>
+                  <option value="4">May</option>
+                  <option value="5">June</option>
+                  <option value="6">July</option>
+                  <option value="7">August</option>
+                  <option value="8">September</option>
+                  <option value="9">October</option>
+                  <option value="10">November</option>
+                  <option value="11">December</option>
+                </select>
+                <span class="pill pill--cyan">SHOWN: <strong id="vault-hack-count">0</strong></span>
+              </div>
+              <span style="font-size:0.78rem;color:var(--text-muted);">Records older than 4 months are auto-deleted from MongoDB.</span>
+            </div>
             <table class="admin-table">
               <thead>
                 <tr>
@@ -471,13 +493,14 @@ function initSecretAdminShortcut() {
                   <th>Register No</th>
                   <th>Hackathon Name</th>
                   <th>Venue</th>
-                  <th>Date</th>
+                  <th>Event Date</th>
+                  <th>Submitted At</th>
                   <th>Certificate</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody id="vault-hack-tbody">
-                <tr><td colspan="8" style="text-align:center;padding:24px;">Loading hackathon submissions...</td></tr>
+                <tr><td colspan="9" style="text-align:center;padding:24px;">Loading hackathon submissions...</td></tr>
               </tbody>
             </table>
           </div>
@@ -584,13 +607,16 @@ function initSecretAdminShortcut() {
     }
 
     function renderHackathonRows(list) {
+      const countEl = document.getElementById('vault-hack-count');
+      if (countEl) countEl.textContent = list.length;
       const tbody = document.getElementById('vault-hack-tbody');
       if (!list.length) {
-        renderMessageRow(tbody, 8, 'No hackathon submissions yet.');
+        renderMessageRow(tbody, 9, 'No hackathon submissions found for this filter.');
         return;
       }
       tbody.textContent = '';
       list.forEach((h) => {
+        const submittedDt = h.createdAt ? new Date(h.createdAt).toLocaleString() : '—';
         const tr = document.createElement('tr');
         tr.appendChild(createCell(h.memberId, { color: 'var(--cyan)', fontWeight: '600' }, 'mono'));
         tr.appendChild(createCell(h.studentName, { color: 'var(--text-primary)', fontWeight: '600' }));
@@ -598,6 +624,7 @@ function initSecretAdminShortcut() {
         tr.appendChild(createCell(h.hackathonName, { color: 'var(--text-primary)' }));
         tr.appendChild(createCell(h.hackathonVenue));
         tr.appendChild(createCell(h.hackathonDate));
+        tr.appendChild(createCell(submittedDt, { fontSize: '0.78rem' }));
 
         const certTd = document.createElement('td');
         const viewBtn = document.createElement('button');
@@ -660,22 +687,44 @@ function initSecretAdminShortcut() {
       });
     }
 
+    function applyHackathonFilter() {
+      const monthVal = document.getElementById('vault-hack-month')?.value || 'all';
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const filtered = allHackathons.filter((h) => {
+        if (monthVal !== 'all') {
+          if (!h.createdAt) return false;
+          const m = new Date(h.createdAt).getMonth();
+          if (m !== Number(monthVal)) return false;
+        }
+        if (q) {
+          const hay = [h.memberId, h.studentName, h.registerNumber, h.hackathonName, h.hackathonVenue, h.hackathonDate]
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      renderHackathonRows(filtered);
+    }
+
     async function fetchHackathons() {
       try {
         const res = await fetch('/api/admin/hackathons', { credentials: 'same-origin' });
         if (res.status === 401) return showLocked();
         const data = await res.json();
         allHackathons = data.hackathons || [];
-        renderHackathonRows(allHackathons);
+        applyHackathonFilter();
       } catch {
         renderMessageRow(
           document.getElementById('vault-hack-tbody'),
-          8,
+          9,
           'Failed to load hackathon submissions.',
           '#fca5a5'
         );
       }
     }
+
+    document.getElementById('vault-hack-month').addEventListener('change', applyHackathonFilter);
 
     document.getElementById('cert-modal-close').addEventListener('click', () => {
       document.getElementById('cert-preview-modal').style.display = 'none';
@@ -749,7 +798,10 @@ function initSecretAdminShortcut() {
       } catch {}
       showLocked();
     });
-    document.getElementById('vault-refresh-btn').addEventListener('click', fetchRecords);
+    document.getElementById('vault-refresh-btn').addEventListener('click', () => {
+      fetchRecords();
+      fetchHackathons();
+    });
     searchInput.addEventListener('input', () => {
       const q = (searchInput.value || '').trim().toLowerCase();
       renderRows(
@@ -762,6 +814,7 @@ function initSecretAdminShortcut() {
             )
           : allStudents
       );
+      applyHackathonFilter();
     });
     document.getElementById('vault-export-btn').addEventListener('click', async () => {
       try {

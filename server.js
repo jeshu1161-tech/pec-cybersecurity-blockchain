@@ -1282,9 +1282,26 @@ app.post('/api/member/hackathons', requireMember, async (req, res) => {
   }
 });
 
+async function pruneOldHackathons() {
+  if (!dbConnected) return 0;
+  const cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - 4);
+  const result = await Hackathon.deleteMany({ createdAt: { $lt: cutoff } });
+  if (result.deletedCount > 0) {
+    logSecurityEvent({
+      eventType: 'HACKATHON_AUTOPRUNE',
+      outcome: 'SUCCESS',
+      severity: 'INFO',
+      detail: `deleted=${result.deletedCount} (>4 months old)`,
+    });
+  }
+  return result.deletedCount;
+}
+
 app.get('/api/member/hackathons', requireMember, async (req, res) => {
   try {
     if (!dbConnected) return res.json({ hackathons: [] });
+    await pruneOldHackathons();
     const hackathons = await Hackathon.find({ memberId: req.member.memberId })
       .select('-certificateData')
       .sort({ createdAt: -1 })
@@ -1335,6 +1352,7 @@ app.get('/api/member/hackathons/:id/certificate', requireMember, async (req, res
 app.get('/api/admin/hackathons', requireAdmin, async (req, res) => {
   try {
     if (!dbConnected) return res.status(503).json({ error: 'Database unavailable.' });
+    await pruneOldHackathons();
     const hackathons = await Hackathon.find()
       .select('-certificateData')
       .sort({ createdAt: -1 })
